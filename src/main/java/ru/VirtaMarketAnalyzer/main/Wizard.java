@@ -38,7 +38,6 @@ public final class Wizard {
     //public static final String retail_production_guide = "retail_production_guide";
     public static final String by_product_category_id = "by_product_category_id";
     public static final String by_service_id = "by_service_id";
-    public static final String CITY_ELECTRICITY_TARIFF = "city_electricity_tariff";
     public static final List<String> realms = Arrays.asList("nika", "mary", "anna", "fast", "olga", "vera", "lien");
 
 
@@ -316,11 +315,6 @@ public final class Wizard {
         final Map<String, List<RegionCTIE>> allRegionsCTIEList = RegionCTIEParser.getAllRegionsCTIEList(host, realm, regions);
         for (final Map.Entry<String, List<RegionCTIE>> entry : allRegionsCTIEList.entrySet()) {
             Utils.writeToGson(baseDir + "region_ctie" + File.separator + entry.getKey() + ".json", entry.getValue());
-        }
-        logger.info("группируем тарифы на электроэнергию по товарам");
-        final Map<String, List<CityElectricityTariff>> cityElectricityTariffList = CityElectricityTariffParser.getAllCityElectricityTariffList(host, realm, cities);
-        for (final Map.Entry<String, List<CityElectricityTariff>> entry : cityElectricityTariffList.entrySet()) {
-            Utils.writeToGson(baseDir + CITY_ELECTRICITY_TARIFF + File.separator + entry.getKey() + ".json", entry.getValue());
         }
         logger.info("собираем данные о доступных товарах на оптовом рынке");
         final Map<String, List<ProductRemain>> productRemains = ProductRemainParser.getRemains(host, realm, materials);
