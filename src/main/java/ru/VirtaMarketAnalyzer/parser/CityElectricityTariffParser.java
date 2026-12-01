@@ -37,7 +37,7 @@ final public class CityElectricityTariffParser {
     }
 
     public static List<CityElectricityTariff> getCityElectricityTariffList(final String host, final String realm, final City city) throws IOException {
-        final Document doc = Downloader.getDoc(host + realm + "/main/geo/tariff/" + city.getRegionId());
+        final Document doc = Downloader.getDoc(host + realm + "/main/geo/tariff/" + city.getRegionId(), 3);
         final Elements elems = doc.select("table.list > tbody > tr[class] > td:nth-child(1)");
         return elems
                 .stream()
