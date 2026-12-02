@@ -18,8 +18,8 @@ public class TradeGuideParserTest {
     void genTradeGuideTest() throws Exception {
         final String realm = "olga";
         final List<ProductCategory> productCategories = ProductInitParser.getTradeProductCategories(Wizard.host, realm);
-        final List<TradeGuide> tradeGuides = TradeGuideParser.genTradeGuide(Wizard.host, realm, productCategories.get(0));
+        final List<TradeGuide> tradeGuides = TradeGuideParser.genTradeGuide(Wizard.host, realm, productCategories.getFirst());
         assertFalse(tradeGuides.isEmpty());
-        assertTrue(tradeGuides.stream().anyMatch(l -> !l.getTradeGuideProduct().isEmpty()));
+        assertTrue(tradeGuides.stream().anyMatch(l -> !l.tradeGuideProduct().isEmpty()));
     }
 }

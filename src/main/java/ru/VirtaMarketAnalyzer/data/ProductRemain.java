@@ -88,8 +88,7 @@ public final class ProductRemain {
 
     @Override
     public boolean equals(final Object obj) {
-        if (obj instanceof ProductRemain) {
-            final ProductRemain other = (ProductRemain) obj;
+        if (obj instanceof ProductRemain other) {
             return new EqualsBuilder()
                     .append(productID, other.productID)
                     .append(companyName, other.companyName)

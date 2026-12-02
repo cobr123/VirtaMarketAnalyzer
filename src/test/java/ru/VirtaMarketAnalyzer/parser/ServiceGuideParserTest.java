@@ -21,14 +21,14 @@ public class ServiceGuideParserTest {
     @Test
     void genServiceGuideTest() throws Exception {
         final String realm = "olga";
-        final UnitType unitType = ServiceInitParser.getServiceUnitTypes(Wizard.host, realm).get(0);
-        logger.info("unitType {}", unitType.getCaption());
+        final UnitType unitType = ServiceInitParser.getServiceUnitTypes(Wizard.host, realm).getFirst();
+        logger.info("unitType {}", unitType.caption());
         final List<ServiceGuide> serviceGuides = ServiceGuideParser.genServiceGuide(Wizard.host, realm, unitType);
         assertFalse(serviceGuides.isEmpty());
         assertTrue(serviceGuides.stream().anyMatch(l -> !l.getServiceGuideProducts().isEmpty()));
-        final ServiceGuide serviceGuide = serviceGuides.get(0);
+        final ServiceGuide serviceGuide = serviceGuides.getFirst();
         logger.info(Utils.getPrettyGson(serviceGuide));
-        logger.info("https://virtonomica.ru/{}/main/globalreport/marketing?geo={}&unit_type_id={}#by-service", realm, serviceGuide.getGeo(), unitType.getId());
+        logger.info("https://virtonomica.ru/{}/main/globalreport/marketing?geo={}&unit_type_id={}#by-service", realm, serviceGuide.getGeo(), unitType.id());
         logger.info(Utils.getPrettyGson(serviceGuides.stream().filter(a -> a.getServiceSpecId().equals("359933")).findFirst().get()));
         logger.info("size = {}", serviceGuides.size());
     }

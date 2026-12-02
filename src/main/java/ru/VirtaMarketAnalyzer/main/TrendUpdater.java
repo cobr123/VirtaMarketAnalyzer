@@ -59,13 +59,13 @@ final public class TrendUpdater {
             final StopWatch watch = new StopWatch();
             watch.start();
             final Product product = products.get(i);
-            logger.info("realm = {}, {} / {} собираем данные продаж товаров в городах, {}", realm, i + 1, products.size(), product.getCaption());
-            final Stream<TradeAtCity> stream = RetailSalePrediction.getAllTradeAtCity(git, TRADE_AT_CITY_ + product.getId(), realm, product.getId());
-            final String fileNamePath = baseDir + Wizard.retail_trends + File.separator + product.getId() + ".json";
+            logger.info("realm = {}, {} / {} собираем данные продаж товаров в городах, {}", realm, i + 1, products.size(), product.caption());
+            final Stream<TradeAtCity> stream = RetailSalePrediction.getAllTradeAtCity(git, TRADE_AT_CITY_ + product.id(), realm, product.id());
+            final String fileNamePath = baseDir + Wizard.retail_trends + File.separator + product.id() + ".json";
             final List<RetailTrend> list = getRetailTrends(stream);
             Utils.writeToGsonZip(fileNamePath, list);
             watch.stop();
-            logger.info("время выполнения: {}, записей сохранено: {}", watch.toString(), list.size());
+            logger.info("время выполнения: {}, записей сохранено: {}", watch, list.size());
         }
         logger.info("запоминаем дату обновления данных");
         final DateFormat df = new SimpleDateFormat("dd.MM.yyyy");
@@ -101,7 +101,7 @@ final public class TrendUpdater {
 
     private static RetailTrend getWeighedRetailTrend(final List<TradeAtCity> tradeAtCityList) {
         //данные по одному продукту на одну дату
-        final Date date = tradeAtCityList.get(0).getDate();
+        final Date date = tradeAtCityList.getFirst().getDate();
         final double volume = tradeAtCityList.stream().mapToDouble(TradeAtCity::getVolume).sum();
         //=SUMPRODUCT(A2:A3,B2:B3)/SUM(B2:B3)
         final double localPrice = tradeAtCityList.stream()
@@ -133,13 +133,13 @@ final public class TrendUpdater {
             final StopWatch watch = new StopWatch();
             watch.start();
             final Product material = materials.get(i);
-            logger.info("realm = {}, {} / {} собираем данные о доступных товарах на оптовом рынке, {}", realm, i + 1, materials.size(), material.getCaption());
-            final Stream<ProductRemain> stream = RetailSalePrediction.getAllProductRemains(git, PRODUCT_REMAINS_ + material.getId(), realm, material.getId());
-            final String fileNamePath = baseDir + Wizard.product_remains_trends + File.separator + material.getId() + ".json";
+            logger.info("realm = {}, {} / {} собираем данные о доступных товарах на оптовом рынке, {}", realm, i + 1, materials.size(), material.caption());
+            final Stream<ProductRemain> stream = RetailSalePrediction.getAllProductRemains(git, PRODUCT_REMAINS_ + material.id(), realm, material.id());
+            final String fileNamePath = baseDir + Wizard.product_remains_trends + File.separator + material.id() + ".json";
             final List<ProductRemainTrend> list = getProductRemainTrends(stream);
             Utils.writeToGsonZip(fileNamePath, list);
             watch.stop();
-            logger.info("время выполнения: {}, записей сохранено: {}", watch.toString(), list.size());
+            logger.info("время выполнения: {}, записей сохранено: {}", watch, list.size());
         }
         logger.info("запоминаем дату обновления данных");
         final DateFormat df = new SimpleDateFormat("dd.MM.yyyy");
@@ -174,11 +174,11 @@ final public class TrendUpdater {
 
     private static ProductRemainTrend getWeighedProductRemainTrend(final List<ProductRemain> productRemain) {
         //данные по одному продукту на одну дату
-        final Date date = productRemain.get(0).getDate();
+        final Date date = productRemain.getFirst().getDate();
         final List<ProductRemain> productRemainFiltered = productRemain.stream()
                 .filter(pr -> pr.getRemain() > 0)
                 .filter(pr -> pr.getRemain() != Long.MAX_VALUE)
-                .collect(Collectors.toList());
+                .toList();
 
         final double remain = productRemainFiltered.stream()
                 .mapToDouble(ProductRemain::getRemainByMaxOrderType)
@@ -194,7 +194,7 @@ final public class TrendUpdater {
         //меньше 5% общего объема группируем в одну запись
         final List<ProductRemain> productRemainOthersFiltered = productRemainFiltered.stream()
                 .filter(pr -> pr.getRemainByMaxOrderType() <= remain * 0.05)
-                .collect(Collectors.toList());
+                .toList();
 
         final double totalOthers = productRemainOthersFiltered.stream()
                 .mapToDouble(ProductRemain::getTotal)

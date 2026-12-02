@@ -30,7 +30,7 @@ public final class PrepareAnalitics {
                                                                      final List<City> cities
     ) {
         final Map<String, List<TradeAtCity>> statsBy = stats.parallelStream()
-                .filter(tradeAtCity -> tradeAtCity.getProductId().equals(product.getId()))
+                .filter(tradeAtCity -> tradeAtCity.getProductId().equals(product.id()))
                 .collect(Collectors.groupingBy(TradeAtCity::getGeo));
         final List<RetailAnalytics> retailAnalitincs = new ArrayList<>();
 
@@ -42,21 +42,21 @@ public final class PrepareAnalitics {
                     }
                     for (final Shop shop : shopBy.get(entry.getKey())) {
                         try {
-                            final Optional<ShopProduct> shopProductOpt = shop.getShopProducts().stream().filter(sp -> sp.getProductId().equals(product.getId())).findFirst();
-                            if (!shopProductOpt.isPresent()) {
+                            final Optional<ShopProduct> shopProductOpt = shop.shopProducts().stream().filter(sp -> sp.getProductId().equals(product.id())).findFirst();
+                            if (shopProductOpt.isEmpty()) {
                                 continue;
                             }
                             final ShopProduct shopProduct = shopProductOpt.get();
                             retailAnalitincs.add(
                                     new RetailAnalytics(
-                                            product.getId(),
-                                            product.getProductCategory(),
-                                            shop.getShopSize(),
-                                            shop.getTownDistrict(),
-                                            shop.getDepartmentCount(),
-                                            shop.getNotoriety(),
-                                            shop.getVisitorsCount(),
-                                            shop.getServiceLevel(),
+                                            product.id(),
+                                            product.productCategory(),
+                                            shop.shopSize(),
+                                            shop.townDistrict(),
+                                            shop.departmentCount(),
+                                            shop.notoriety(),
+                                            shop.visitorsCount(),
+                                            shop.serviceLevel(),
                                             shopProduct.getSellVolumeAsNumber(),
                                             shopProduct.getPrice(),
                                             shopProduct.getQuality(),
@@ -71,7 +71,7 @@ public final class PrepareAnalitics {
                                             tradeAtCity.getLocalPercent(),
                                             tradeAtCity.getLocalPrice(),
                                             tradeAtCity.getLocalQuality(),
-                                            cities.stream().filter(c -> c.getId().equals(tradeAtCity.getTownId())).findAny().get().getDemography()
+                                            cities.stream().filter(c -> c.id().equals(tradeAtCity.getTownId())).findAny().get().demography()
                                     )
                             );
                         } catch (final Exception e) {

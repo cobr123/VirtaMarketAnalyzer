@@ -53,21 +53,21 @@ final public class ServiceGuideParser {
             final Map<String, List<ProductRemain>> productRemains
     ) throws Exception {
         final List<ServiceGuide> serviceGuides = new ArrayList<>();
-        final Set<String> tradingProductsId = products.stream().map(Product::getId).collect(Collectors.toSet());
-        final List<RentAtCity> rents = RentAtCityParser.getUnitTypeRent(host, realm, city.getId());
+        final Set<String> tradingProductsId = products.stream().map(Product::id).collect(Collectors.toSet());
+        final List<RentAtCity> rents = RentAtCityParser.getUnitTypeRent(host, realm, city.id());
         final ServiceAtCity stat = ServiceAtCityParser.get(host, realm, city, serviceType, null, tradingProductsId, rents);
 
-        for (final UnitTypeSpec unitTypeSpec : serviceType.getSpecializations()) {
+        for (final UnitTypeSpec unitTypeSpec : serviceType.specializations()) {
             final List<ServiceGuideProduct> serviceGuideProducts = new ArrayList<>();
 
-            for (final RawMaterial rawMaterial : unitTypeSpec.getRawMaterials()) {
+            for (final RawMaterial rawMaterial : unitTypeSpec.rawMaterials()) {
                 serviceGuideProducts.add(genServiceGuideProduct(
                         host, realm, rawMaterial,
-                        stat, stat.getRetailBySpec().get(unitTypeSpec.getCaption()).get(rawMaterial.getId()),
-                        productRemains.getOrDefault(rawMaterial.getId(), new ArrayList<>())
+                        stat, stat.retailBySpec().get(unitTypeSpec.caption()).get(rawMaterial.id()),
+                        productRemains.getOrDefault(rawMaterial.id(), new ArrayList<>())
                 ));
             }
-            final ServiceGuide serviceGuide = new ServiceGuide(host, realm, unitTypeSpec.getId(), city, serviceGuideProducts, Math.round(stat.getVolume() * 0.1));
+            final ServiceGuide serviceGuide = new ServiceGuide(host, realm, unitTypeSpec.id(), city, serviceGuideProducts, Math.round(stat.volume() * 0.1));
             if (serviceGuide.getIncomeAfterTaxSum() > 0) {
                 serviceGuides.add(serviceGuide);
             }
@@ -89,18 +89,18 @@ final public class ServiceGuideParser {
     ) throws Exception {
         final List<String> suppliersUnitIds = new ArrayList<>();
         final List<ProductRemain> productRemainsFiltered = productRemains.stream()
-                .filter(pr -> pr.getRemainByMaxOrderType() > 0 && pr.getQuality() >= serviceSpecRetail.getLocalQuality())
+                .filter(pr -> pr.getRemainByMaxOrderType() > 0 && pr.getQuality() >= serviceSpecRetail.localQuality())
                 .sorted(Comparator.comparingDouble(o -> o.getPrice() / o.getQuality()))
-                .collect(Collectors.toList());
-        final long maxVolume = Math.round(stat.getVolume() * 0.1 * rawMaterial.getQuantity());
+                .toList();
+        final long maxVolume = Math.round(stat.volume() * 0.1 * rawMaterial.quantity());
         double quality = 0;
         double buyPrice = 0;
         long volume = 0;
         for (final ProductRemain pr : productRemainsFiltered) {
             suppliersUnitIds.add(pr.getUnitID());
             final long maxProductRemainVolume = Math.min(pr.getRemainByMaxOrderType(), maxVolume - volume);
-            final double priceWithDuty = CountryDutyListParser.addDuty(host, realm, pr.getCountryId(), stat.getCountryId(), pr.getProductID(), pr.getPrice());
-            final double transportCost = Utils.repeatOnErr(() -> CountryDutyListParser.getTransportCost(host, realm, pr.getTownId(), stat.getTownId(), pr.getProductID()));
+            final double priceWithDuty = CountryDutyListParser.addDuty(host, realm, pr.getCountryId(), stat.countryId(), pr.getProductID(), pr.getPrice());
+            final double transportCost = Utils.repeatOnErr(() -> CountryDutyListParser.getTransportCost(host, realm, pr.getTownId(), stat.townId(), pr.getProductID()));
             quality = merge(quality, volume, pr.getQuality(), maxProductRemainVolume);
             buyPrice = merge(buyPrice, volume, priceWithDuty + transportCost, maxProductRemainVolume);
             volume += maxProductRemainVolume;
@@ -108,15 +108,15 @@ final public class ServiceGuideParser {
                 break;
             }
         }
-        double sellPrice = serviceSpecRetail.getLocalPrice();
-        if (quality - 30.0 > serviceSpecRetail.getLocalQuality()) {
-            sellPrice = Utils.round2(serviceSpecRetail.getLocalPrice() * 2.5);
-        } else if (quality - 20.0 > serviceSpecRetail.getLocalQuality()) {
-            sellPrice = Utils.round2(serviceSpecRetail.getLocalPrice() * 2.0);
-        } else if (quality - 10.0 > serviceSpecRetail.getLocalQuality()) {
-            sellPrice = Utils.round2(serviceSpecRetail.getLocalPrice() * 1.5);
+        double sellPrice = serviceSpecRetail.localPrice();
+        if (quality - 30.0 > serviceSpecRetail.localQuality()) {
+            sellPrice = Utils.round2(serviceSpecRetail.localPrice() * 2.5);
+        } else if (quality - 20.0 > serviceSpecRetail.localQuality()) {
+            sellPrice = Utils.round2(serviceSpecRetail.localPrice() * 2.0);
+        } else if (quality - 10.0 > serviceSpecRetail.localQuality()) {
+            sellPrice = Utils.round2(serviceSpecRetail.localPrice() * 1.5);
         }
-        return new ServiceGuideProduct(rawMaterial.getId(), rawMaterial.getQuantity(), quality, buyPrice, sellPrice, volume, suppliersUnitIds);
+        return new ServiceGuideProduct(rawMaterial.id(), rawMaterial.quantity(), quality, buyPrice, sellPrice, volume, suppliersUnitIds);
     }
 
     private static double merge(double quality1, double volume1, double quality2, double volume2) {

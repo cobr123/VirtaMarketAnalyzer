@@ -43,7 +43,7 @@ public final class ProductRemainParser {
     private static List<ProductRemain> getRemains(final String host, final String realm, final Product material, final int page) throws IOException {
 //        final String lang = (Wizard.host.equals(host) ? "ru" : "en");
         final int pageSize = 10_000;
-        final String url = host + "api/" + realm + "/main/marketing/report/trade/offers?product_id=" + material.getId() + "&pagesize=" + pageSize + "&pagenum=" + page;
+        final String url = host + "api/" + realm + "/main/marketing/report/trade/offers?product_id=" + material.id() + "&pagesize=" + pageSize + "&pagenum=" + page;
 
         final List<ProductRemain> list = new ArrayList<>();
         try {
@@ -94,7 +94,7 @@ public final class ProductRemainParser {
             }
         } catch (final Exception e) {
             Downloader.invalidateCache(url);
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;

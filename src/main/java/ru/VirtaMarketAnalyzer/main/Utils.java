@@ -110,7 +110,7 @@ public final class Utils {
     }
 
     public static String readFile(final String path) throws IOException {
-        return new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
+        return Files.readString(Paths.get(path));
     }
 
     public static String clearNumber(final String text) {
@@ -147,7 +147,7 @@ public final class Utils {
                 }
             }
         } catch (final Exception e) {
-            logger.error("Не удалось преобразовать строку \"" + text + "\" в double");
+            logger.error("Не удалось преобразовать строку \"{}\" в double", text);
             throw e;
         }
     }
@@ -161,7 +161,7 @@ public final class Utils {
                 return Long.parseLong(clear);
             }
         } catch (final Exception e) {
-            logger.error("Не удалось преобразовать строку \"" + text + "\" в long");
+            logger.error("Не удалось преобразовать строку \"{}\" в long", text);
             throw e;
         }
     }
@@ -175,7 +175,7 @@ public final class Utils {
                 return Integer.parseInt(clear);
             }
         } catch (final Exception e) {
-            logger.error("Не удалось преобразовать строку \"" + text + "\" в int");
+            logger.error("Не удалось преобразовать строку \"{}\" в int", text);
             throw e;
         }
     }
@@ -208,7 +208,7 @@ public final class Utils {
         }
         final Element nextPageLink = currPage.nextElementSibling();
         if (nextPageLink != null && "li".equalsIgnoreCase(nextPageLink.nodeName())) {
-            logger.trace("nextPageLink = " + nextPageLink);
+            logger.trace("nextPageLink = {}", nextPageLink);
             return nextPageLink.select("> a").attr("href");
         } else {
             logger.trace("nextPageLink is null");

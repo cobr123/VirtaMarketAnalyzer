@@ -23,8 +23,8 @@ public final class CityListParser {
     private static final Logger logger = LoggerFactory.getLogger(CityListParser.class);
 
     public static City getCity(final String host, final String realm, final String id, final Boolean withDemography) throws Exception {
-        final Optional<City> opt = getCities(host, realm, withDemography).stream().filter(city -> city.getId().equals(id)).findFirst();
-        if (!opt.isPresent()) {
+        final Optional<City> opt = getCities(host, realm, withDemography).stream().filter(city -> city.id().equals(id)).findFirst();
+        if (opt.isEmpty()) {
             throw new IllegalArgumentException("Не найден город с id '" + id + "'");
         }
         return opt.get();
@@ -68,25 +68,40 @@ public final class CityListParser {
                     }
                 }
 
-                list.add(new City(country_id, region_id, id, caption
-                        , Double.parseDouble(wealthIndex)
-                        , Double.parseDouble(educationIndex)
-                        , Double.parseDouble(averageSalary)
-                        , demography
-                        , Integer.parseInt(population)
-                        , mayoralBonuses
+                list.add(new City(
+                        country_id,
+                        region_id,
+                        id,
+                        caption,
+                        Double.parseDouble(wealthIndex),
+                        Double.parseDouble(educationIndex),
+                        Double.parseDouble(averageSalary),
+                        demography,
+                        Integer.parseInt(population),
+                        mayoralBonuses
                 ));
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         if (withDemography) {
             final List<City> listWithDemography = list.parallelStream()
                     .map(city -> {
                         try {
-                            final int demography = Utils.repeatOnErr(() -> CityListParser.getDemography(host, realm, city.getId()));
-                            return new City(city, demography);
+                            final int demography = Utils.repeatOnErr(() -> CityListParser.getDemography(host, realm, city.id()));
+                            return new City(
+                                    city.countryId(),
+                                    city.regionId(),
+                                    city.id(),
+                                    city.caption(),
+                                    city.wealthIndex(),
+                                    city.educationIndex(),
+                                    city.averageSalary(),
+                                    demography,
+                                    city.population(),
+                                    city.mayoralBonuses()
+                            );
                         } catch (final Exception e) {
                             logger.error(e.getLocalizedMessage(), e);
                             return null;
@@ -129,7 +144,7 @@ public final class CityListParser {
             }
         } catch (final Exception e) {
             Downloader.invalidateCache(url);
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         if (demography == -1) {

@@ -8,14 +8,10 @@ import org.eclipse.jgit.api.errors.GitAPIException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.VirtaMarketAnalyzer.data.*;
-import ru.VirtaMarketAnalyzer.main.Utils;
 import ru.VirtaMarketAnalyzer.main.Wizard;
-import ru.VirtaMarketAnalyzer.parser.ProductInitParser;
 import ru.VirtaMarketAnalyzer.publish.GitHubPublisher;
 
 import java.io.*;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -127,9 +123,9 @@ public final class RetailSalePrediction {
         return getAllVersions(git, Wizard.by_trade_at_cities, fileNameStartWith, Optional.of(realm))
                 .flatMap(fileVersion -> {
                     try {
-                        final TradeAtCity[] arr = new GsonBuilder().create().fromJson(fileVersion.getContent(), TradeAtCity[].class);
+                        final TradeAtCity[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), TradeAtCity[].class);
                         return Stream.of(arr)
-                                .peek(ra -> ra.setDate(fileVersion.getDate()));
+                                .peek(ra -> ra.setDate(fileVersion.date()));
                     } catch (final Exception e) {
                         logger.error(e.getLocalizedMessage(), e);
                         return Stream.empty();
@@ -146,10 +142,10 @@ public final class RetailSalePrediction {
         return getAllVersions(Wizard.by_trade_at_cities, fileNameStartWith, Optional.of(realm))
                 .map(fileVersion -> {
                     try {
-                        final TradeAtCity[] arr = new GsonBuilder().create().fromJson(fileVersion.getContent(), TradeAtCity[].class);
+                        final TradeAtCity[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), TradeAtCity[].class);
                         return Stream.of(arr)
                                 .filter(ra -> ra.getProductId() != null)
-                                .peek(ra -> ra.setDate(fileVersion.getDate()))
+                                .peek(ra -> ra.setDate(fileVersion.date()))
                                 .collect(toList());
                     } catch (final Exception e) {
                         logger.error(e.getLocalizedMessage(), e);
@@ -169,9 +165,9 @@ public final class RetailSalePrediction {
         return getAllVersions(git, Wizard.industry, fileNameStartWith, Optional.of(realm))
                 .flatMap(fileVersion -> {
                     try {
-                        final ProductRemain[] arr = new GsonBuilder().create().fromJson(fileVersion.getContent(), ProductRemain[].class);
+                        final ProductRemain[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), ProductRemain[].class);
                         return Stream.of(arr)
-                                .peek(ra -> ra.setDate(fileVersion.getDate()));
+                                .peek(ra -> ra.setDate(fileVersion.date()));
                     } catch (final Exception e) {
                         logger.error(e.getLocalizedMessage(), e);
                         return Stream.empty();
@@ -188,10 +184,10 @@ public final class RetailSalePrediction {
         return getAllVersions(Wizard.industry, fileNameStartWith, Optional.of(realm))
                 .map(fileVersion -> {
                     try {
-                        final ProductRemain[] arr = new GsonBuilder().create().fromJson(fileVersion.getContent(), ProductRemain[].class);
+                        final ProductRemain[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), ProductRemain[].class);
                         return Stream.of(arr)
                                 .filter(ra -> ra.getProductID() != null)
-                                .peek(ra -> ra.setDate(fileVersion.getDate()))
+                                .peek(ra -> ra.setDate(fileVersion.date()))
                                 .collect(toList());
                     } catch (final Exception e) {
                         logger.error(e.getLocalizedMessage(), e);
@@ -233,7 +229,7 @@ public final class RetailSalePrediction {
 
         return Stream.of(dir.listFiles())
                 .filter(File::isDirectory)
-                .filter(realmDir -> !realm.isPresent() || realmDir.getName().equals(realm.get()))
+                .filter(realmDir -> realm.isEmpty() || realmDir.getName().equals(realm.get()))
                 .map(File::listFiles)
                 .flatMap(Stream::of)
                 .filter(File::isFile)
@@ -252,10 +248,10 @@ public final class RetailSalePrediction {
         final Stream<RetailAnalytics> stream = getAllVersions(Wizard.by_trade_at_cities, fileNameStartWith, Optional.empty())
                 .map(fileVersion -> {
                     try {
-                        final RetailAnalytics[] arr = new GsonBuilder().create().fromJson(fileVersion.getContent(), RetailAnalytics[].class);
+                        final RetailAnalytics[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), RetailAnalytics[].class);
                         return Stream.of(arr)
                                 .filter(ra -> ra.getProductId() != null)
-                                .peek(ra -> ra.setDate(fileVersion.getDate()))
+                                .peek(ra -> ra.setDate(fileVersion.date()))
                                 .collect(toList());
                     } catch (final Exception e) {
                         logger.error(e.getLocalizedMessage(), e);

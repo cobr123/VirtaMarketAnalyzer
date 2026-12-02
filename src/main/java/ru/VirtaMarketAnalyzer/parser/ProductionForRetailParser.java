@@ -1,6 +1,5 @@
 package ru.VirtaMarketAnalyzer.parser;
 
-import one.util.streamex.StreamEx;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.VirtaMarketAnalyzer.data.*;
@@ -56,13 +55,13 @@ final public class ProductionForRetailParser {
         final List<TechLvl> techLvls = TechMarketAskParser.getTech(host, realm, techList);
         final List<Manufacture> manufactures = ManufactureListParser.getManufactures(host, realm);
         final Map<String, List<ProductRecipe>> productRecipes = ProductRecipeParser.getProductRecipes(host, realm, manufactures);
-        final List<Product> products = ProductRecipeParser.getProductFromRecipes(host, realm, productRecipes.get(product.getId()));
+        final List<Product> products = ProductRecipeParser.getProductFromRecipes(host, realm, productRecipes.get(product.id()));
         final Map<String, List<ProductRemain>> productRemains = ProductRemainParser.getRemains(host, realm, products);
 
         return cities.parallelStream()
                 .map(city -> {
                     try {
-                        return genProductionForCity(host, realm, city, product, techLvls, productRemains, productRecipes.get(product.getId()));
+                        return genProductionForCity(host, realm, city, product, techLvls, productRemains, productRecipes.get(product.id()));
                     } catch (Exception e) {
                         logger.error(e.getLocalizedMessage(), e);
                     }
@@ -90,7 +89,7 @@ final public class ProductionForRetailParser {
         final TradeAtCity stat = CityParser.get(host, realm, city, product).build();
         if (stat.getLocalPercent() >= 10) {
             return productRecipes.stream()
-                    .filter(pr -> pr.getInputProducts() != null && !pr.getInputProducts().isEmpty())
+                    .filter(pr -> pr.inputProducts() != null && !pr.inputProducts().isEmpty())
                     .map(pr -> genProductionForCity(host, realm, city, stat, product, techLvls, productRemains, pr))
                     .filter(Objects::nonNull)
                     .flatMap(Collection::stream)
@@ -111,11 +110,11 @@ final public class ProductionForRetailParser {
             final ProductRecipe productRecipe
     ) {
         final int maxTechLvl = techLvls.stream()
-                .filter(tl -> productRecipe.getManufactureID().equals(tl.getTechId()))
-                .filter(tl -> tl.getPrice() > 0)
-                .max((o1, o2) -> (o1.getLvl() > o2.getLvl()) ? 1 : -1)
+                .filter(tl -> productRecipe.manufactureID().equals(tl.techId()))
+                .filter(tl -> tl.price() > 0)
+                .max((o1, o2) -> (o1.lvl() > o2.lvl()) ? 1 : -1)
                 .orElse(new TechLvl("", 2, 0.0))
-                .getLvl();
+                .lvl();
 
         final List<ProductionForRetail> result = new ArrayList<>();
         final List<List<ProductRemain>> materials = ProductionAboveAverageParser.getProductRemain(productRecipe, productRemains);
@@ -133,7 +132,7 @@ final public class ProductionForRetailParser {
                     })
                     .filter(Objects::nonNull)
                     .flatMap(Collection::stream)
-                    .collect(toList());
+                    .toList();
 
             result.addAll(tmp);
         }
@@ -164,7 +163,7 @@ final public class ProductionForRetailParser {
                 })
                 .filter(Objects::nonNull)
                 .flatMap(Collection::stream)
-                .filter(paa -> paa.getQuality() >= minQuality && paa.getProductID().equals(stat.getProductId()))
+                .filter(paa -> paa.quality() >= minQuality && paa.productID().equals(stat.getProductId()))
                 .map(ppa -> {
                     try {
                         return new ProductionForRetail(host, realm, stat, ppa, productionCity);

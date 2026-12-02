@@ -29,15 +29,15 @@ final public class TechMarketAskParser {
 //        logger.info(Utils.getPrettyGson(askWoBidTechLvl));
         for (final TechLicenseLvl tl : askWoBidTechLvl) {
             //https://virtonomica.ru/olga/main/globalreport/technology/2423/10/target_market_summary/21-03-2016/ask
-            if (tl.getTechId().equals("2423") && tl.getLvl() == 10) {
+            if (tl.techId().equals("2423") && tl.lvl() == 10) {
                 logger.info(Utils.getPrettyGson(tl));
             }
             //https://virtonomica.ru/olga/main/globalreport/technology/423140/2/target_market_summary/21-03-2016/ask
-            if (tl.getTechId().equals("423140") && tl.getLvl() == 2) {
+            if (tl.techId().equals("423140") && tl.lvl() == 2) {
                 logger.info(Utils.getPrettyGson(tl));
             }
             //https://virtonomica.ru/olga/main/globalreport/technology/1906/7/target_market_summary/21-03-2016/ask
-            if (tl.getTechId().equals("1906") && tl.getLvl() == 7) {
+            if (tl.techId().equals("1906") && tl.lvl() == 7) {
                 logger.info(Utils.getPrettyGson(tl));
             }
             break;
@@ -54,18 +54,18 @@ final public class TechMarketAskParser {
         logger.info("techLicenseOffers.size() = {}, realm = {}", techLicenseOffers.size(), realm);
 
         final List<TechLicenseLvl> licenseAskWoBid = techLicenseOffers.stream()
-                .filter(o -> o.getAskCount() > 0)
+                .filter(o -> o.askCount() > 0)
                 .map(o -> {
                     try {
-                        final List<TechLicenseLvlPrice> prices = getLicenseLvlPrices(host, realm, o.getUnitTypeID(), o.getLevel());
-                        final List<TechLicenseAskBid> techAsks = prices.stream().filter(p -> p.getAskCount() > 0).map(p -> new TechLicenseAskBid(p.getPrice(), p.getAskCount())).collect(Collectors.toList());
-                        final List<TechLicenseAskBid> techBids = prices.stream().filter(p -> p.getBidCount() > 0).map(p -> new TechLicenseAskBid(p.getPrice(), p.getBidCount())).collect(Collectors.toList());
+                        final List<TechLicenseLvlPrice> prices = getLicenseLvlPrices(host, realm, o.unitTypeID(), o.level());
+                        final List<TechLicenseAskBid> techAsks = prices.stream().filter(p -> p.askCount() > 0).map(p -> new TechLicenseAskBid(p.price(), p.askCount())).collect(Collectors.toList());
+                        final List<TechLicenseAskBid> techBids = prices.stream().filter(p -> p.bidCount() > 0).map(p -> new TechLicenseAskBid(p.price(), p.bidCount())).collect(Collectors.toList());
                         if (!techAsks.isEmpty() && techBids.isEmpty()) {
-                            return new TechLicenseLvl(o.getUnitTypeID(), o.getLevel(), Collections.emptyList());
+                            return new TechLicenseLvl(o.unitTypeID(), o.level(), Collections.emptyList());
                         } else {
                             final List<TechLicenseAskBid> tmp = getAskWoBid(techAsks, techBids);
                             if (!tmp.isEmpty()) {
-                                return new TechLicenseLvl(o.getUnitTypeID(), o.getLevel(), tmp);
+                                return new TechLicenseLvl(o.unitTypeID(), o.level(), tmp);
                             } else {
                                 return null;
                             }
@@ -102,10 +102,10 @@ final public class TechMarketAskParser {
         //найти спрос без достаточного предложения (для количества спроса нет такого же или больше количества предложения с такой же или меньшей ценой)
         return asks.stream()
                 .map(ask -> {
-                    final int bidQtySum = bids.stream().filter(bid -> ask.getPrice() >= bid.getPrice()).mapToInt(TechLicenseAskBid::getQuantity).sum();
-                    final boolean bidWithGreaterPriceExist = bids.stream().anyMatch(bid -> ask.getPrice() >= bid.getPrice());
-                    if (ask.getQuantity() > bidQtySum) {
-                        return new TechLicenseAskBid(ask.getPrice(), ask.getQuantity() - bidQtySum);
+                    final int bidQtySum = bids.stream().filter(bid -> ask.price() >= bid.price()).mapToInt(TechLicenseAskBid::quantity).sum();
+                    final boolean bidWithGreaterPriceExist = bids.stream().anyMatch(bid -> ask.price() >= bid.price());
+                    if (ask.quantity() > bidQtySum) {
+                        return new TechLicenseAskBid(ask.price(), ask.quantity() - bidQtySum);
                     } else if (!bidWithGreaterPriceExist) {
                         return ask;
                     }
@@ -136,7 +136,7 @@ final public class TechMarketAskParser {
         return techList.stream()
                 .map(tl -> {
                     try {
-                        return getTech(host, realm, tl.getId());
+                        return getTech(host, realm, tl.id());
                     } catch (final Exception e) {
                         logger.error(e.getLocalizedMessage(), e);
                     }
@@ -157,7 +157,7 @@ final public class TechMarketAskParser {
             final TechReport[] arr = gson.fromJson(json, mapType);
 
             return Stream.of(arr)
-                    .map(row -> new TechLvl(row.getUnitTypeID(), row.getLevel(), row.getPrice()))
+                    .map(row -> new TechLvl(row.unitTypeID(), row.level(), row.price()))
                     .collect(Collectors.toList());
         } catch (final IOException e) {
             logger.error("url = {}", url);

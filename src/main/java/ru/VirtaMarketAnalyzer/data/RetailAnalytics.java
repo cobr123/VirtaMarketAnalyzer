@@ -191,8 +191,7 @@ public final class RetailAnalytics {
 
     @Override
     public boolean equals(final Object obj) {
-        if (obj instanceof RetailAnalytics) {
-            final RetailAnalytics other = (RetailAnalytics) obj;
+        if (obj instanceof RetailAnalytics other) {
             return new EqualsBuilder()
                     .append(productId, other.productId)
                     .append(productCategory, other.productCategory)

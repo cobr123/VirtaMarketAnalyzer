@@ -24,8 +24,8 @@ final public class ManufactureListParser {
 
     public static Manufacture getManufacture(final String host, final String realm, final String id) throws IOException {
         final Optional<Manufacture> opt = getManufactures(host, realm).stream()
-                .filter(v -> v.getId().equals(id)).findFirst();
-        if (!opt.isPresent()) {
+                .filter(v -> v.id().equals(id)).findFirst();
+        if (opt.isEmpty()) {
             throw new IllegalArgumentException("Не найдено производство с id '" + id + "'");
         }
         return opt.get();
@@ -60,7 +60,7 @@ final public class ManufactureListParser {
                 list.add(new Manufacture(id, manufactureCategory, caption, sizes));
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;

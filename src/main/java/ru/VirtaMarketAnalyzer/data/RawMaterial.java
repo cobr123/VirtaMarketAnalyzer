@@ -7,33 +7,11 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 /**
  * Created by cobr123 on 06.04.2016.
  */
-public final class RawMaterial {
-    @SerializedName("pc")
-    final private String productCategory;
-    @SerializedName("s")
-    final private String imgUrl;
-    @SerializedName("i")
-    final private String id;
-    @SerializedName("c")
-    final private String caption;
-    @SerializedName("q")
-    final private double quantity;
-
-    public RawMaterial(final String productCategory, final String imgUrl, final String id, final String caption, final double quantity) {
-        this.productCategory = productCategory;
-        this.imgUrl = imgUrl;
-        this.id = id;
-        this.caption = caption;
-        this.quantity = quantity;
-    }
-
-    public RawMaterial(final Product product, final double quantity) {
-        this.productCategory = product.getProductCategory();
-        this.imgUrl = product.getImgUrl();
-        this.id = product.getId();
-        this.caption = product.getCaption();
-        this.quantity = quantity;
-    }
+public record RawMaterial(@SerializedName("pc") String productCategory,
+                          @SerializedName("s") String imgUrl,
+                          @SerializedName("i") String id,
+                          @SerializedName("c") String caption,
+                          @SerializedName("q") double quantity) {
 
     @Override
     public int hashCode() {
@@ -47,8 +25,7 @@ public final class RawMaterial {
 
     @Override
     public boolean equals(final Object obj) {
-        if (obj instanceof RawMaterial) {
-            final RawMaterial other = (RawMaterial) obj;
+        if (obj instanceof RawMaterial other) {
             return new EqualsBuilder()
                     .append(productCategory, other.productCategory)
                     .append(imgUrl, other.imgUrl)
@@ -58,25 +35,5 @@ public final class RawMaterial {
         } else {
             return false;
         }
-    }
-
-    public String getImgUrl() {
-        return imgUrl;
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public String getCaption() {
-        return caption;
-    }
-
-    public String getProductCategory() {
-        return productCategory;
-    }
-
-    public double getQuantity() {
-        return quantity;
     }
 }

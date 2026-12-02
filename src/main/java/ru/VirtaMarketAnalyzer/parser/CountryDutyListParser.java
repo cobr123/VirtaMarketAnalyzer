@@ -27,7 +27,7 @@ final public class CountryDutyListParser {
     public static Map<String, List<CountryDutyList>> getAllCountryDutyList(final String host, final String realm, final List<Country> countries) {
         return countries.stream().map(country -> {
             try {
-                return getCountryDutyList(host, realm, country.getId());
+                return getCountryDutyList(host, realm, country.id());
             } catch (final Exception e) {
                 logger.error(e.getLocalizedMessage(), e);
             }
@@ -63,7 +63,7 @@ final public class CountryDutyListParser {
             }
         } catch (final Exception e) {
             Downloader.invalidateCache(url);
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;
@@ -72,7 +72,7 @@ final public class CountryDutyListParser {
     public static CountryDutyList getCountryDuty(final String host, final String realm, final String countryId, final String productId) throws IOException {
         final Optional<CountryDutyList> opt = getCountryDutyList(host, realm, countryId).stream()
                 .filter(v -> v.getProductId().equals(productId)).findFirst();
-        if (!opt.isPresent()) {
+        if (opt.isEmpty()) {
             throw new IllegalArgumentException("Не найдены ставки пошлины для продукта с id '" + productId + "' в стране с id '" + countryId + "'");
         }
         return opt.get();
@@ -129,7 +129,7 @@ final public class CountryDutyListParser {
             }
         } catch (final Exception e) {
             Downloader.invalidateCache(url);
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         throw new IOException("Не найдена цена транспортировки.");

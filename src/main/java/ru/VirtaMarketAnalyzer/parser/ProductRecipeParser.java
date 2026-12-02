@@ -44,11 +44,11 @@ final public class ProductRecipeParser {
         //иногда один продукт можно получить разными способами
         final Map<String, List<ProductRecipe>> productRecipes = new HashMap<>();
         for (final ProductRecipe recipe : recipes) {
-            for (final ManufactureResult result : recipe.getResultProducts()) {
-                if (!productRecipes.containsKey(result.getProductID())) {
-                    productRecipes.put(result.getProductID(), new ArrayList<>());
+            for (final ManufactureResult result : recipe.resultProducts()) {
+                if (!productRecipes.containsKey(result.productID())) {
+                    productRecipes.put(result.productID(), new ArrayList<>());
                 }
-                productRecipes.get(result.getProductID()).add(recipe);
+                productRecipes.get(result.productID()).add(recipe);
             }
         }
         return productRecipes;
@@ -59,7 +59,7 @@ final public class ProductRecipeParser {
         final List<ProductRecipe> recipes = new ArrayList<>();
 
         for (final Manufacture manufacture : manufactures) {
-            final String url = host + "api/" + realm + "/main/unittype/produce?id=" + manufacture.getId() + "&lang=" + lang;
+            final String url = host + "api/" + realm + "/main/unittype/produce?id=" + manufacture.id() + "&lang=" + lang;
 
             try {
                 final String json = Downloader.getJson(url);
@@ -74,14 +74,14 @@ final public class ProductRecipeParser {
                     final String specialization = productRecipe.get("name").toString();
 
                     //количество товаров производимых 1 человеком
-                    final int workerQty = manufacture.getSizes().get(0).getWorkplacesCount();
+                    final int workerQty = manufacture.sizes().getFirst().workplacesCount();
                     if (workerQty > 0) {
-                        final int equipQty = manufacture.getSizes().get(0).getMaxEquipment();
+                        final int equipQty = manufacture.sizes().getFirst().maxEquipment();
                         final double equipmentPerWorker = (double) equipQty / (double) workerQty;
 
                         Product equipment = null;
                         //если не "склад"
-                        if (!"2011".equals(manufacture.getId())) {
+                        if (!"2011".equals(manufacture.id())) {
                             equipment = getProduct(host, realm, productRecipe.get("equipment_product_id").toString());
                             final double energyConsumption = Double.parseDouble(productRecipe.get("energy_per_equipment").toString()) * (double) equipQty;
 
@@ -93,7 +93,7 @@ final public class ProductRecipeParser {
                                     input = (Map<String, Map<String, Object>>) productRecipe.get("input");
                                 }
                                 final ProductRecipe recipe = new ProductRecipe(
-                                        manufacture.getId(),
+                                        manufacture.id(),
                                         specialization,
                                         equipment,
                                         equipmentPerWorker,
@@ -107,7 +107,7 @@ final public class ProductRecipeParser {
                     }
                 }
             } catch (final Exception e) {
-                logger.error(url + "&format=debug");
+                logger.error("{}&format=debug", url);
                 throw e;
             }
         }
@@ -137,7 +137,7 @@ final public class ProductRecipeParser {
 
             final String resultID = recipeOutput.get("id").toString();
             final double resultQty = Utils.toDouble(recipeOutput.get("qty").toString());
-            final double prodBaseQty = resultQty * (double) manufacture.getSizes().get(0).getMaxEquipment();
+            final double prodBaseQty = resultQty * (double) manufacture.sizes().getFirst().maxEquipment();
 
             final double quality = Utils.toDouble(recipeOutput.get("quality").toString());
             final double qualityBonus = quality * 100.0 - 100.0;
@@ -155,14 +155,14 @@ final public class ProductRecipeParser {
     public static List<Product> getProductFromRecipes(final String host, final String realm, final List<ProductRecipe> productRecipes) throws IOException {
         final Map<String, Product> map = new HashMap<>();
         for (final ProductRecipe productRecipe : productRecipes) {
-            for (final ManufactureResult manufactureResult : productRecipe.getResultProducts()) {
-                if (!map.containsKey(manufactureResult.getProductID())) {
-                    map.put(manufactureResult.getProductID(), ProductInitParser.getManufactureProduct(host, realm, manufactureResult.getProductID()));
+            for (final ManufactureResult manufactureResult : productRecipe.resultProducts()) {
+                if (!map.containsKey(manufactureResult.productID())) {
+                    map.put(manufactureResult.productID(), ProductInitParser.getManufactureProduct(host, realm, manufactureResult.productID()));
                 }
             }
-            for (final ManufactureIngredient manufactureIngredient : productRecipe.getInputProducts()) {
-                if (!map.containsKey(manufactureIngredient.getProductID())) {
-                    map.put(manufactureIngredient.getProductID(), ProductInitParser.getManufactureProduct(host, realm, manufactureIngredient.getProductID()));
+            for (final ManufactureIngredient manufactureIngredient : productRecipe.inputProducts()) {
+                if (!map.containsKey(manufactureIngredient.productID())) {
+                    map.put(manufactureIngredient.productID(), ProductInitParser.getManufactureProduct(host, realm, manufactureIngredient.productID()));
                 }
             }
         }

@@ -36,18 +36,18 @@ public final class ServiceAtCityParser {
             , final Set<String> tradingProductsId
     ) {
         final Map<String, ServiceSpecRetail> stat = new HashMap<>();
-        if (tradingProductsId.contains(spec.getEquipment().getId())) {
-            stat.put(spec.getEquipment().getId(), addRetailStatByProduct(host, realm, spec.getEquipment().getId(), city));
+        if (tradingProductsId.contains(spec.equipment().id())) {
+            stat.put(spec.equipment().id(), addRetailStatByProduct(host, realm, spec.equipment().id(), city));
         }
 
-        spec.getRawMaterials()
+        spec.rawMaterials()
                 .stream()
                 .forEach(mat -> {
-                    if (tradingProductsId.contains(mat.getId())) {
-                        stat.put(mat.getId(), addRetailStatByProduct(host, realm, mat.getId(), city));
+                    if (tradingProductsId.contains(mat.id())) {
+                        stat.put(mat.id(), addRetailStatByProduct(host, realm, mat.id(), city));
                     } else {
                         //на реалме fast в рознице нет товара 'Прохладительные напитки', а в расходниках сервиса есть
-                        stat.put(mat.getId(), new ServiceSpecRetail(0, 0, 0, 0));
+                        stat.put(mat.id(), new ServiceSpecRetail(0, 0, 0, 0));
 //                        logger.error("tradingProductsId не содержит id '" + mat.getId() + "', realm = " + realm);
                     }
                 });
@@ -58,38 +58,38 @@ public final class ServiceAtCityParser {
         try {
 //            logger.info("spec.getRawMaterials().size() = {}", spec.getRawMaterials().size());
 //            logger.info("stat.containsKey(spec.getEquipment()) = {}", stat.containsKey(spec.getEquipment().getId()));
-            if (spec.getRawMaterials().size() > 0) {
-                final double localPrice = spec.getRawMaterials()
+            if (!spec.rawMaterials().isEmpty()) {
+                final double localPrice = spec.rawMaterials()
                         .stream()
-                        .mapToDouble(mat -> stat.get(mat.getId()).getLocalPrice() * mat.getQuantity())
+                        .mapToDouble(mat -> stat.get(mat.id()).localPrice() * mat.quantity())
                         .sum();
-                final double localQuality = spec.getRawMaterials()
+                final double localQuality = spec.rawMaterials()
                         .stream()
-                        .mapToDouble(mat -> stat.get(mat.getId()).getLocalQuality())
+                        .mapToDouble(mat -> stat.get(mat.id()).localQuality())
                         .average().orElse(0);
-                final double shopPrice = spec.getRawMaterials()
+                final double shopPrice = spec.rawMaterials()
                         .stream()
-                        .mapToDouble(mat -> stat.get(mat.getId()).getShopPrice() * mat.getQuantity())
+                        .mapToDouble(mat -> stat.get(mat.id()).shopPrice() * mat.quantity())
                         .sum();
-                final double shopQuality = spec.getRawMaterials()
+                final double shopQuality = spec.rawMaterials()
                         .stream()
-                        .mapToDouble(mat -> stat.get(mat.getId()).getShopQuality())
+                        .mapToDouble(mat -> stat.get(mat.id()).shopQuality())
                         .average().orElse(0);
                 return new ServiceSpecRetail(localPrice, localQuality, shopPrice, shopQuality);
-            } else if (stat.containsKey(spec.getEquipment().getId())) {
-                final ServiceSpecRetail serviceSpecRetail = stat.get(spec.getEquipment().getId());
-                final double localPrice = serviceSpecRetail.getLocalPrice();
-                final double localQuality = serviceSpecRetail.getLocalQuality();
-                final double shopPrice = serviceSpecRetail.getShopPrice();
-                final double shopQuality = serviceSpecRetail.getShopQuality();
+            } else if (stat.containsKey(spec.equipment().id())) {
+                final ServiceSpecRetail serviceSpecRetail = stat.get(spec.equipment().id());
+                final double localPrice = serviceSpecRetail.localPrice();
+                final double localQuality = serviceSpecRetail.localQuality();
+                final double shopPrice = serviceSpecRetail.shopPrice();
+                final double shopQuality = serviceSpecRetail.shopQuality();
                 return new ServiceSpecRetail(localPrice, localQuality, shopPrice, shopQuality);
             }
         } catch (final Exception e) {
-            logger.error("stat.size() = " + stat.size());
-            for (final RawMaterial mat : spec.getRawMaterials()) {
-                logger.error("('" + mat.getCaption() + "', stat.containsKey('" + mat.getId() + "') = " + stat.containsKey(mat.getId()));
+            logger.error("stat.size() = {}", stat.size());
+            for (final RawMaterial mat : spec.rawMaterials()) {
+                logger.error("('{}', stat.containsKey('{}') = {}", mat.caption(), mat.id(), stat.containsKey(mat.id()));
             }
-            logger.error("spec.getCaption() = " + spec.getCaption() + ", spec.getRawMaterials().size() = " + spec.getRawMaterials().size() + ", realm = " + realm, e);
+            logger.error("spec.getCaption() = {}, spec.getRawMaterials().size() = {}, realm = {}", spec.caption(), spec.rawMaterials().size(), realm, e);
         }
         return new ServiceSpecRetail(0, 0, 0, 0);
     }
@@ -106,35 +106,35 @@ public final class ServiceAtCityParser {
         final ServiceMetrics serviceMetrics = getServiceMetrics(host, realm, city, service);
         final Map<String, Double> percentBySpec = getPercentBySpec(host, realm, city, service);
 
-        final double incomeTaxRate = (regions == null) ? 0 : regions.stream().filter(r -> r.getId().equals(city.getRegionId())).findFirst().get().getIncomeTaxRate();
+        final double incomeTaxRate = (regions == null) ? 0 : regions.stream().filter(r -> r.id().equals(city.regionId())).findFirst().get().incomeTaxRate();
 
         final Map<String, Map<String, ServiceSpecRetail>> retailBySpec = new HashMap<>();
         final Map<String, ServiceSpecRetail> retailCalcBySpec = new HashMap<>();
-        service.getSpecializations().forEach(spec -> {
+        service.specializations().forEach(spec -> {
             final Map<String, ServiceSpecRetail> stat = getRetailStat(host, realm, spec, city, tradingProductsId);
-            retailCalcBySpec.put(spec.getCaption(), calcBySpec(realm, spec, stat));
+            retailCalcBySpec.put(spec.caption(), calcBySpec(realm, spec, stat));
             //в retailBySpec только расходники, оборудование не включаем
-            stat.remove(spec.getEquipment().getId());
-            retailBySpec.put(spec.getCaption(), stat);
+            stat.remove(spec.equipment().id());
+            retailBySpec.put(spec.caption(), stat);
         });
 
         final double areaRent = rents.stream()
-                .filter(r -> r.getCityId().equalsIgnoreCase(city.getId()))
-                .filter(r -> r.getUnitTypeImgSrc().equalsIgnoreCase(service.getUnitTypeImgSrc()))
+                .filter(r -> r.cityId().equalsIgnoreCase(city.id()))
+                .filter(r -> r.unitTypeImgSrc().equalsIgnoreCase(service.getUnitTypeImgSrc()))
                 .findAny()
                 .get()
-                .getAreaRent();
+                .areaRent();
 
-        return new ServiceAtCity(city.getCountryId()
-                , city.getRegionId()
-                , city.getId()
-                , serviceMetrics.getSales()
-                , serviceMetrics.getPrice()
-                , serviceMetrics.getUnitCount()
-                , serviceMetrics.getCompanyCount()
-                , Utils.round2(serviceMetrics.getRevenuePerRetail() * 100.0)
+        return new ServiceAtCity(city.countryId()
+                , city.regionId()
+                , city.id()
+                , serviceMetrics.sales()
+                , serviceMetrics.price()
+                , serviceMetrics.unitCount()
+                , serviceMetrics.companyCount()
+                , Utils.round2(serviceMetrics.revenuePerRetail() * 100.0)
                 , percentBySpec
-                , city.getWealthIndex()
+                , city.wealthIndex()
                 , incomeTaxRate
                 , retailBySpec
                 , retailCalcBySpec
@@ -151,7 +151,7 @@ public final class ServiceAtCityParser {
             , final List<RentAtCity> rents
     ) throws IOException {
         //получаем список доступных розничных товаров
-        final Set<String> tradingProductsId = ProductInitParser.getTradingProducts(host, realm).stream().map(Product::getId).collect(Collectors.toSet());
+        final Set<String> tradingProductsId = ProductInitParser.getTradingProducts(host, realm).stream().map(Product::id).collect(Collectors.toSet());
 
         return cities.parallelStream().map(city -> {
                     try {
@@ -167,7 +167,7 @@ public final class ServiceAtCityParser {
 
     private static ServiceMetrics getServiceMetrics(final String host, final String realm, final City city, final UnitType service) throws IOException {
         //TODO: &produce_id=422835
-        final String url = host + "api/" + realm + "/main/marketing/report/service/metrics?geo=" + city.getGeo() + "&unit_type_id=" + service.getId();
+        final String url = host + "api/" + realm + "/main/marketing/report/service/metrics?geo=" + city.getGeo() + "&unit_type_id=" + service.id();
         try {
             final String json = Downloader.getJson(url);
             if ("false".equalsIgnoreCase(json)) {
@@ -185,7 +185,7 @@ public final class ServiceAtCityParser {
 
             if (mapOfMetrics.get("turn_id") == null) {
                 logger.trace("Не найден turn_id. {}&format=debug", url);
-                logger.trace("{}{}/main/globalreport/marketing?geo={}&unit_type_id={}#by-service", host, realm, city.getGeo(), service.getId());
+                logger.trace("{}{}/main/globalreport/marketing?geo={}&unit_type_id={}#by-service", host, realm, city.getGeo(), service.id());
                 return new ServiceMetrics("", 0, 0, 0, 0, 0, name, symbol, specialization);
             } else {
                 final String turnId = mapOfMetrics.get("turn_id").toString();
@@ -198,7 +198,7 @@ public final class ServiceAtCityParser {
                 return new ServiceMetrics(turnId, price, sales, unitCount, companyCount, revenuePerRetail, name, symbol, specialization);
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
     }
@@ -206,7 +206,7 @@ public final class ServiceAtCityParser {
     private static Map<String, Double> getPercentBySpec(final String host, final String realm, final City city, final UnitType service) throws IOException {
         final Map<String, Double> percentBySpec = new HashMap<>();
         //TODO: &produce_id=422835
-        final String url = host + "api/" + realm + "/main/marketing/report/service/specializations?geo=" + city.getGeo() + "&unit_type_id=" + service.getId();
+        final String url = host + "api/" + realm + "/main/marketing/report/service/specializations?geo=" + city.getGeo() + "&unit_type_id=" + service.id();
         try {
             final String json = Downloader.getJson(url);
             final Gson gson = new Gson();
@@ -223,7 +223,7 @@ public final class ServiceAtCityParser {
                 percentBySpec.put(caption, marketPerc);
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return percentBySpec;

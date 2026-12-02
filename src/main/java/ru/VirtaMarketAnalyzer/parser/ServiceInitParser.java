@@ -27,8 +27,8 @@ public final class ServiceInitParser {
 
     public static UnitType getServiceUnitType(final String host, final String realm, final String id) throws IOException {
         final Optional<UnitType> opt = getServiceUnitTypes(host, realm).stream()
-                .filter(v -> v.getId().equals(id)).findFirst();
-        if (!opt.isPresent()) {
+                .filter(v -> v.id().equals(id)).findFirst();
+        if (opt.isEmpty()) {
             throw new IllegalArgumentException("Не найден сервис с id '" + id + "'");
         }
         return opt.get();
@@ -65,7 +65,7 @@ public final class ServiceInitParser {
             }
         } catch (final Exception e) {
             Downloader.invalidateCache(url);
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;
@@ -94,7 +94,7 @@ public final class ServiceInitParser {
             }
         } catch (final Exception e) {
             Downloader.invalidateCache(url);
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;
@@ -113,7 +113,12 @@ public final class ServiceInitParser {
                 final Map<String, Object> input = (Map<String, Object>) entry.getValue();
                 final Product product = getProduct(host, realm, input.get("id").toString());
                 final double quantity = Double.parseDouble(input.get("qty").toString());
-                rawMaterials.add(new RawMaterial(product, quantity));
+                rawMaterials.add(new RawMaterial(
+                        product.productCategory(),
+                        product.imgUrl(),
+                        product.id(),
+                        product.caption(),
+                        quantity));
             }
         }
         return rawMaterials;

@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static java.util.stream.Collectors.toList;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProductRecipeParserTest {
@@ -31,28 +30,28 @@ class ProductRecipeParserTest {
         final List<Manufacture> manufactures = new ArrayList<>();
         manufactures.add(manufacture);
         final Map<String, List<ProductRecipe>> recipes = ProductRecipeParser.getProductRecipes(host, realm, manufactures);
-        assertEquals("Лекарственное пчеловодство", recipes.get("423153").get(0).getSpecialization());
-        assertEquals(0.3, recipes.get("423153").get(0).getInputProducts().stream().filter(p -> p.getProductID().equals("423139")).collect(toList()).get(0).getQty());
-        assertEquals(0.0, recipes.get("423153").get(0).getInputProducts().stream().filter(p -> p.getProductID().equals("423139")).collect(toList()).get(0).getMinQuality());
+        assertEquals("Лекарственное пчеловодство", recipes.get("423153").getFirst().specialization());
+        assertEquals(0.3, recipes.get("423153").getFirst().inputProducts().stream().filter(p -> p.productID().equals("423139")).toList().getFirst().qty());
+        assertEquals(0.0, recipes.get("423153").getFirst().inputProducts().stream().filter(p -> p.productID().equals("423139")).toList().getFirst().minQuality());
         // 10 маточного молочка
-        assertEquals(10.0, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423153")).collect(toList()).get(0).getResultQty());
-        assertEquals(50.0, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423153")).collect(toList()).get(0).getProdBaseQty());
+        assertEquals(10.0, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423153")).toList().getFirst().resultQty());
+        assertEquals(50.0, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423153")).toList().getFirst().prodBaseQty());
         //Модификатор качества для маточного молочка 0%
-        assertEquals(0.0, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423153")).collect(toList()).get(0).getQualityBonusPercent());
+        assertEquals(0.0, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423153")).toList().getFirst().qualityBonusPercent());
         // 15 меда
-        assertEquals(15.0, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423151")).collect(toList()).get(0).getResultQty());
-        assertEquals(75.0, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423151")).collect(toList()).get(0).getProdBaseQty());
+        assertEquals(15.0, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423151")).toList().getFirst().resultQty());
+        assertEquals(75.0, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423151")).toList().getFirst().prodBaseQty());
         //Модификатор качества для меда -20%
-        assertEquals(-20.0, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423151")).collect(toList()).get(0).getQualityBonusPercent());
+        assertEquals(-20.0, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423151")).toList().getFirst().qualityBonusPercent());
 
         assertEquals(1, recipes.get("423153").size());
-        assertEquals(5.0, recipes.get("423153").get(0).getEquipmentPerWorker());
-        assertEquals(0.1, recipes.get("423153").get(0).getEnergyConsumption());
-        assertEquals("423138", recipes.get("423153").get(0).getEquipment().getId());
-        assertEquals(1, recipes.get("423153").get(0).getInputProducts().size());
-        assertEquals(2, recipes.get("423153").get(0).getResultProducts().size());
-        assertEquals(1, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423153")).collect(toList()).size());
-        assertEquals(1, recipes.get("423153").get(0).getResultProducts().stream().filter(p -> p.getProductID().equals("423151")).collect(toList()).size());
+        assertEquals(5.0, recipes.get("423153").getFirst().equipmentPerWorker());
+        assertEquals(0.1, recipes.get("423153").getFirst().energyConsumption());
+        assertEquals("423138", recipes.get("423153").getFirst().equipment().id());
+        assertEquals(1, recipes.get("423153").getFirst().inputProducts().size());
+        assertEquals(2, recipes.get("423153").getFirst().resultProducts().size());
+        assertEquals(1, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423153")).toList().size());
+        assertEquals(1, recipes.get("423153").getFirst().resultProducts().stream().filter(p -> p.productID().equals("423151")).toList().size());
 
         assertFalse(Utils.getGson(recipes.get("423153")).isEmpty());
     }

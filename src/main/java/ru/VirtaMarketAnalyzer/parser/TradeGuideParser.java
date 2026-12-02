@@ -58,9 +58,13 @@ final public class TradeGuideParser {
                 tradeGuideProduct.add(genTradeGuideProduct(host, realm, stat, productRemains.getOrDefault(stat.getProductId(), new ArrayList<>())));
             }
         }
-        final boolean positiveExists = tradeGuideProduct.stream().anyMatch(i -> i.getIncomeAfterTax() > 0);
+        final boolean positiveExists = tradeGuideProduct.stream().anyMatch(i -> i.incomeAfterTax() > 0);
         if (positiveExists) {
-            return new TradeGuide(city, tradeGuideProduct);
+            return new TradeGuide(
+                    city.countryId(),
+                    city.regionId(),
+                    city.id(),
+                    tradeGuideProduct);
         } else {
             return null;
         }
@@ -80,7 +84,7 @@ final public class TradeGuideParser {
         final List<ProductRemain> productRemainsFiltered = productRemains.stream()
                 .filter(pr -> pr.getRemainByMaxOrderType() > 0 && pr.getQuality() >= stat.getLocalQuality())
                 .sorted(Comparator.comparingDouble(o -> o.getPrice() / o.getQuality()))
-                .collect(Collectors.toList());
+                .toList();
         final long maxVolume = Math.round(stat.getVolume() * 0.1);
         double quality = 0;
         double buyPrice = 0;
@@ -108,7 +112,7 @@ final public class TradeGuideParser {
         double incomeAfterTax = Utils.round2(volume * (sellPrice - buyPrice));
         if (sellPrice > buyPrice) {
             final Region region = CityInitParser.getRegion(host, realm, stat.getRegionId());
-            incomeAfterTax = Utils.round2(incomeAfterTax * (1.0 - region.getIncomeTaxRate() / 100.0));
+            incomeAfterTax = Utils.round2(incomeAfterTax * (1.0 - region.incomeTaxRate() / 100.0));
         }
         return new TradeGuideProduct(stat.getProductId(), quality, buyPrice, sellPrice, volume, incomeAfterTax, suppliersUnitIds);
     }

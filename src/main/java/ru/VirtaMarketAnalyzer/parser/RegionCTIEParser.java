@@ -23,7 +23,7 @@ final public class RegionCTIEParser {
     public static Map<String, List<RegionCTIE>> getAllRegionsCTIEList(final String host, final String realm, final List<Region> regions) {
         return regions.stream().map(region -> {
             try {
-                return getRegionCTIEList(host, realm, region.getId());
+                return getRegionCTIEList(host, realm, region.id());
             } catch (final Exception e) {
                 logger.error(e.getLocalizedMessage(), e);
             }
@@ -56,7 +56,7 @@ final public class RegionCTIEParser {
                 list.add(new RegionCTIE(regionId, productId, rate));
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;
@@ -65,7 +65,7 @@ final public class RegionCTIEParser {
     public static RegionCTIE getRegionCTIE(final String host, final String realm, final String regionId, final String productId) throws IOException {
         final Optional<RegionCTIE> opt = getRegionCTIEList(host, realm, regionId).stream()
                 .filter(v -> v.getProductId().equals(productId)).findFirst();
-        if (!opt.isPresent()) {
+        if (opt.isEmpty()) {
             throw new IllegalArgumentException("Не найдены налоговые ставки для продукта с id '" + productId + "' в регионе с id '" + regionId + "'");
         }
         return opt.get();

@@ -19,7 +19,7 @@ class CityParserTest {
         final City city = new City("2931", "2932", "2933", "Москва", 10, 0, 0, 0, 0, null);
         cities.add(city);
         final List<Product> products = ProductInitParser.getTradingProducts(Wizard.host, realm);
-        final List<TradeAtCity> stats = CityParser.collectByTradeAtCities(Wizard.host, realm, cities, products.get(0));
+        final List<TradeAtCity> stats = CityParser.collectByTradeAtCities(Wizard.host, realm, cities, products.getFirst());
         assertFalse(stats.isEmpty());
     }
 

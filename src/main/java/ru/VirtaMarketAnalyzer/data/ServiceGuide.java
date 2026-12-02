@@ -38,18 +38,18 @@ final public class ServiceGuide {
             final List<ServiceGuideProduct> serviceGuideProducts,
             final long planSellCnt
     ) throws IOException {
-        this.countryId = city.getCountryId();
-        this.regionId = city.getRegionId();
-        this.townId = city.getId();
+        this.countryId = city.countryId();
+        this.regionId = city.regionId();
+        this.townId = city.id();
         this.serviceSpecId = serviceSpecId;
         this.serviceGuideProducts = serviceGuideProducts;
-        this.buyPriceSum = serviceGuideProducts.stream().mapToDouble(p -> p.getBuyPrice() * p.getQuantityPerSell()).sum();
-        this.sellPriceSum = serviceGuideProducts.stream().mapToDouble(p -> p.getSellPrice() * p.getQuantityPerSell()).sum();
-        final long actualSellCnt = Math.round(serviceGuideProducts.stream().mapToDouble(p -> p.getVolume() / p.getQuantityPerSell() / 0.1).min().orElse(0));
+        this.buyPriceSum = serviceGuideProducts.stream().mapToDouble(p -> p.buyPrice() * p.quantityPerSell()).sum();
+        this.sellPriceSum = serviceGuideProducts.stream().mapToDouble(p -> p.sellPrice() * p.quantityPerSell()).sum();
+        final long actualSellCnt = Math.round(serviceGuideProducts.stream().mapToDouble(p -> p.volume() / p.quantityPerSell() / 0.1).min().orElse(0));
         this.sellCnt = Math.min(actualSellCnt, planSellCnt);
         if (sellPriceSum > buyPriceSum) {
-            final Region region = CityInitParser.getRegion(host, realm, city.getRegionId());
-            this.incomeAfterTaxSum = Utils.round2(sellCnt * (sellPriceSum - buyPriceSum) * (1.0 - region.getIncomeTaxRate() / 100.0));
+            final Region region = CityInitParser.getRegion(host, realm, city.regionId());
+            this.incomeAfterTaxSum = Utils.round2(sellCnt * (sellPriceSum - buyPriceSum) * (1.0 - region.incomeTaxRate() / 100.0));
         } else {
             this.incomeAfterTaxSum = Utils.round2(sellCnt * (sellPriceSum - buyPriceSum));
         }

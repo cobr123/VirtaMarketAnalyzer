@@ -34,7 +34,7 @@ public final class ShopParser {
             final TradeAtCity stat = stats.stream().filter(msc -> msc.getGeo().equals(majorSellInCity.getGeo())).findFirst().get();
             final List<ShopProduct> shopProducts = new ArrayList<>();
             final double marketShare = Utils.round2(majorSellInCity.getSellVolume() / (double) stat.getVolume() * 100.0);
-            shopProducts.add(new ShopProduct(product.getId(), (long) majorSellInCity.getSellVolume(), majorSellInCity.getPrice(), majorSellInCity.getQuality(), majorSellInCity.getBrand(), marketShare));
+            shopProducts.add(new ShopProduct(product.id(), (long) majorSellInCity.getSellVolume(), majorSellInCity.getPrice(), majorSellInCity.getQuality(), majorSellInCity.getBrand(), marketShare));
 
             final int shopSize = Integer.parseInt(mapOfMetrics.get("square").toString());
             int departmentCount = 1;
@@ -49,7 +49,7 @@ public final class ShopParser {
                     , shopSize, majorSellInCity.getTownDistrict(), departmentCount, notoriety, visitorsCount, serviceLevel, shopProducts
             );
         } catch (final IOException e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
     }
@@ -59,14 +59,12 @@ public final class ShopParser {
         try {
             final Document doc = Downloader.getDoc(url, 3);
 
-            if (doc.select("table.unit_table").size() == 0) {
+            if (doc.select("table.unit_table").isEmpty()) {
                 //заправки
-                final String serviceLevel = doc.select("table.infoblock > tbody > tr:nth-child(5) > td:nth-child(2)").text();
-                return serviceLevel;
+                return doc.select("table.infoblock > tbody > tr:nth-child(5) > td:nth-child(2)").text();
             } else if (doc.select("table.unit_table").size() == 2) {
                 //магазины
-                final String serviceLevel = doc.select("table.unit_table > tbody > tr:nth-child(6) > td:nth-child(2)").text();
-                return serviceLevel;
+                return doc.select("table.unit_table > tbody > tr:nth-child(6) > td:nth-child(2)").text();
             } else {
                 logger.error("Неизвестный тип юнита, url = {}. Возможно еще идет пересчет.", url);
                 return "";

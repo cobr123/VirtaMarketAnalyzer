@@ -97,8 +97,8 @@ public final class ProductionAboveAverageParser {
             productRemains.put(key, sortedList);
         }
         return productHistory.parallelStream()
-                .filter(ph -> productRecipes.containsKey(ph.getProductID()))
-                .map(ph -> calcByProduct(host, realm, techLvls, ph, productRemains, productRecipes.get(ph.getProductID()), manufactures))
+                .filter(ph -> productRecipes.containsKey(ph.productID()))
+                .map(ph -> calcByProduct(host, realm, techLvls, ph, productRemains, productRecipes.get(ph.productID()), manufactures))
                 .flatMap(Collection::stream)
                 .collect(toList());
     }
@@ -113,7 +113,7 @@ public final class ProductionAboveAverageParser {
             , final List<Manufacture> manufactures
     ) {
         return productRecipes.stream()
-                .filter(pr -> pr.getInputProducts() != null && !pr.getInputProducts().isEmpty())
+                .filter(pr -> pr.inputProducts() != null && !pr.inputProducts().isEmpty())
                 .map(pr -> calcByMaxTech(host, realm, techLvls, productHistory, productRemains, pr, manufactures))
                 .flatMap(Collection::stream)
                 .collect(toList());
@@ -129,11 +129,11 @@ public final class ProductionAboveAverageParser {
             , final List<Manufacture> manufactures
     ) {
         final int maxTechLvl = techLvls.stream()
-                .filter(tl -> productRecipe.getManufactureID().equals(tl.getTechId()))
-                .filter(tl -> tl.getPrice() > 0)
-                .max((o1, o2) -> (o1.getLvl() > o2.getLvl()) ? 1 : -1)
+                .filter(tl -> productRecipe.manufactureID().equals(tl.techId()))
+                .filter(tl -> tl.price() > 0)
+                .max((o1, o2) -> (o1.lvl() > o2.lvl()) ? 1 : -1)
                 .orElse(new TechLvl("", 2, 0.0))
-                .getLvl();
+                .lvl();
 
         final List<List<ProductRemain>> materials = getProductRemain(productRecipe, productRemains);
 
@@ -146,13 +146,13 @@ public final class ProductionAboveAverageParser {
     public static List<List<ProductRemain>> getProductRemain(final ProductRecipe productRecipe, final Map<String, List<ProductRemain>> productRemains) {
         final List<List<ProductRemain>> materials = new ArrayList<>();
         final double work_quant = 1000.0;
-        final double koef = (productRecipe.getResultProducts().get(0).getProdBaseQty() * work_quant) / productRecipe.getResultProducts().get(0).getResultQty();
+        final double koef = (productRecipe.resultProducts().getFirst().prodBaseQty() * work_quant) / productRecipe.resultProducts().getFirst().resultQty();
 
-        for (final ManufactureIngredient inputProduct : productRecipe.getInputProducts()) {
-            final List<ProductRemain> remains = productRemains.getOrDefault(inputProduct.getProductID(), new ArrayList<>())
+        for (final ManufactureIngredient inputProduct : productRecipe.inputProducts()) {
+            final List<ProductRemain> remains = productRemains.getOrDefault(inputProduct.productID(), new ArrayList<>())
                     .stream()
-                    .filter(r -> r.getQuality() >= inputProduct.getMinQuality())
-                    .filter(r -> r.getRemainByMaxOrderType() >= inputProduct.getQty() * koef)
+                    .filter(r -> r.getQuality() >= inputProduct.minQuality())
+                    .filter(r -> r.getRemainByMaxOrderType() >= inputProduct.qty() * koef)
                     .collect(Collectors.toList());
 
             materials.add(remains);
@@ -174,8 +174,8 @@ public final class ProductionAboveAverageParser {
 //        final double workersQuality = Utils.calcWorkersQualityForTech(techLvl);
 //        final double optimalTop1 = Utils.calcMaxTop1(playerQuality, workersQuality) * 0.75;
         final long maxWorkplacesCount = manufactures.stream()
-                .filter(m -> m.getId().equals(productRecipe.getManufactureID()))
-                .mapToInt(m -> m.getSizes().stream().mapToInt(ManufactureSize::getWorkplacesCount).max().orElse(0))
+                .filter(m -> m.id().equals(productRecipe.manufactureID()))
+                .mapToInt(m -> m.sizes().stream().mapToInt(ManufactureSize::workplacesCount).max().orElse(0))
                 .max()
                 .orElse(0);
 //        logger.info("materials.size() = {}", materials.size());
@@ -193,9 +193,9 @@ public final class ProductionAboveAverageParser {
                 })
                 .filter(Objects::nonNull)
                 .flatMap(Collection::stream)
-                .filter(paa -> paa.getQuality() > productHistory.getQuality())
-                .filter(paa -> paa.getProductID().equals(productHistory.getProductID()))
-                .sorted((o1, o2) -> (o1.getCost() / o1.getQuality() > o2.getCost() / o2.getQuality()) ? 1 : -1)
+                .filter(paa -> paa.quality() > productHistory.quality())
+                .filter(paa -> paa.productID().equals(productHistory.productID()))
+                .sorted((o1, o2) -> (o1.cost() / o1.quality() > o2.cost() / o2.quality()) ? 1 : -1)
                 .limit(3)
                 .collect(toList());
     }
@@ -211,7 +211,7 @@ public final class ProductionAboveAverageParser {
             final City productionCity
     ) throws Exception {
         //logger.info("tech = {}", techLvl);
-        final List<ProductionAboveAverage> result = new ArrayList<>(productRecipe.getResultProducts().size());
+        final List<ProductionAboveAverage> result = new ArrayList<>(productRecipe.resultProducts().size());
 //        var result = {
 //                spec:recipe.s
 //                , manufactureID:recipe.i
@@ -230,16 +230,16 @@ public final class ProductionAboveAverageParser {
         final double[] ingTotalPrice = new double[materials.size()];
         final double[] ingBaseQty = new double[materials.size()];
 
-        for (int i = 0; i < productRecipe.getInputProducts().size(); ++i) {
-            ingBaseQty[i] = productRecipe.getInputProducts().get(i).getQty();
+        for (int i = 0; i < productRecipe.inputProducts().size(); ++i) {
+            ingBaseQty[i] = productRecipe.inputProducts().get(i).qty();
         }
         for (int i = 0; i < materials.size(); ++i) {
             final ProductRemain material = materials.get(i);
             ingQual[i] = material.getQuality();
             ingPrice[i] = (productionCity == null) ? material.getPrice() : CountryDutyListParser.addDutyAndTransportCost(
                     host, realm,
-                    material.getCountryId(), productionCity.getCountryId(),
-                    material.getTownId(), productionCity.getId(),
+                    material.getCountryId(), productionCity.countryId(),
+                    material.getTownId(), productionCity.id(),
                     material.getProductID(),
                     material.getPrice()
             );
@@ -248,19 +248,19 @@ public final class ProductionAboveAverageParser {
         final int num = ingQual.length;
         final double eff = 1.0;
         //количество товаров производимых 1 человеком
-        final double[] prodBaseQuan = new double[productRecipe.getResultProducts().size()];
-        for (int i = 0; i < productRecipe.getResultProducts().size(); ++i) {
-            prodBaseQuan[i] = productRecipe.getResultProducts().get(i).getProdBaseQty();
+        final double[] prodBaseQuan = new double[productRecipe.resultProducts().size()];
+        for (int i = 0; i < productRecipe.resultProducts().size(); ++i) {
+            prodBaseQuan[i] = productRecipe.resultProducts().get(i).prodBaseQty();
         }
         //var prodbase_quan2  = recipe.rp[1].pbq || 0;
         //итоговое количество товара за единицу производства
-        final double[] resultQty = new double[productRecipe.getResultProducts().size()];
-        for (int i = 0; i < productRecipe.getResultProducts().size(); ++i) {
-            resultQty[i] = productRecipe.getResultProducts().get(i).getResultQty();
+        final double[] resultQty = new double[productRecipe.resultProducts().size()];
+        for (int i = 0; i < productRecipe.resultProducts().size(); ++i) {
+            resultQty[i] = productRecipe.resultProducts().get(i).resultQty();
         }
 
         final double work_quant = 1000.0;
-        final double work_salary = (productionCity == null) ? 300.0 : productionCity.getAverageSalary();
+        final double work_salary = (productionCity == null) ? 300.0 : productionCity.averageSalary();
 
         //квалификация работников
         //var PersonalQual = Math.pow(tech, 0.8);
@@ -292,8 +292,8 @@ public final class ProductionAboveAverageParser {
             ingTotalCost += ingTotalPrice[i];
         }
         //объем выпускаемой продукции
-        final double[] prodQuantity = new double[productRecipe.getResultProducts().size()];
-        for (int i = 0; i < productRecipe.getResultProducts().size(); ++i) {
+        final double[] prodQuantity = new double[productRecipe.resultProducts().size()];
+        for (int i = 0; i < productRecipe.resultProducts().size(); ++i) {
             prodQuantity[i] = work_quant * prodBaseQuan[i] * Math.pow(1.05, techLvl - 1.0) * eff;
         }
 //        result.quantity = Math.round(prodQuantity);
@@ -308,7 +308,7 @@ public final class ProductionAboveAverageParser {
         ingTotalQual = ingTotalQual / ingTotalQty * eff;
 
         //качество товара
-        final double[] prodQual = new double[productRecipe.getResultProducts().size()];
+        final double[] prodQual = new double[productRecipe.resultProducts().size()];
 
         prodQual[0] = Math.pow(ingTotalQual, 0.5) * Math.pow(techLvl, 0.65);
 
@@ -320,10 +320,10 @@ public final class ProductionAboveAverageParser {
             prodQual[0] = 1.0;
         }
         //бонус к качеству
-        prodQual[0] = prodQual[0] * (1.0 + productRecipe.getResultProducts().get(0).getQualityBonusPercent() / 100.0);
+        prodQual[0] = prodQual[0] * (1.0 + productRecipe.resultProducts().getFirst().qualityBonusPercent() / 100.0);
 
-        for (int i = 1; i < productRecipe.getResultProducts().size(); ++i) {
-            prodQual[i] = Math.pow(ingTotalQual, 0.5) * Math.pow(techLvl, 0.65) * (1.0 + productRecipe.getResultProducts().get(i).getQualityBonusPercent() / 100.0);
+        for (int i = 1; i < productRecipe.resultProducts().size(); ++i) {
+            prodQual[i] = Math.pow(ingTotalQual, 0.5) * Math.pow(techLvl, 0.65) * (1.0 + productRecipe.resultProducts().get(i).qualityBonusPercent() / 100.0);
 
             //ограничение качества (по технологии)
             if (prodQual[i] > Math.pow(techLvl, 1.3)) {
@@ -339,219 +339,219 @@ public final class ProductionAboveAverageParser {
         //$("#Cost", this).text( "$" + commaSeparateNumber((exps / prodQuantity).toFixed(2)) );
 //        result.cost = (exps / prodQuantity).toFixed(2);
         result.add(new ProductionAboveAverage(
-                productRecipe.getManufactureID()
-                , productRecipe.getSpecialization()
-                , productRecipe.getResultProducts().get(0).getProductID()
+                productRecipe.manufactureID()
+                , productRecipe.specialization()
+                , productRecipe.resultProducts().get(0).productID()
                 , Math.round(prodQuantity[0])
                 , Math.round(prodQual[0] * 100.0) / 100.0
                 , Math.round(exps / prodQuantity[0] * 100.0) / 100.0
                 , materials
                 , techLvl
                 , maxWorkplacesCount
-                , productRemains.getOrDefault(productRecipe.getResultProducts().get(0).getProductID(), new ArrayList<>())
+                , productRemains.getOrDefault(productRecipe.resultProducts().get(0).productID(), new ArrayList<>())
                 .stream()
                 .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[0] / prodQual[0])
         ));
-        if (productRecipe.getResultProducts().size() == 3) {
+        if (productRecipe.resultProducts().size() == 3) {
             //Нефтеперегонка
             //Бензин Нормаль-80 - 35%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(0).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(0).productID()
                     , Math.round(prodQuantity[0])
                     , Math.round(prodQual[0] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[0] * 0.35 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(0).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(0).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[0] / prodQual[0])
             ));
             //Дизельное топливо - 30%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(1).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(1).productID()
                     , Math.round(prodQuantity[1])
                     , Math.round(prodQual[1] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[1] * 0.30 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(1).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(1).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[1] / prodQual[1])
             ));
             //Мазут             - 35%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(2).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(2).productID()
                     , Math.round(prodQuantity[2])
                     , Math.round(prodQual[2] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[2] * 0.35 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(2).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(2).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[2] / prodQual[2])
             ));
-        } else if (productRecipe.getResultProducts().size() == 4) {
+        } else if (productRecipe.resultProducts().size() == 4) {
             //Ректификация нефти
             //Бензин Нормаль-80 - 35%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(0).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(0).productID()
                     , Math.round(prodQuantity[0])
                     , Math.round(prodQual[0] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[0] * 0.35 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(0).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(0).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[0] / prodQual[0])
             ));
             //Бензин Регуляр-92 - 32%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(1).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(1).productID()
                     , Math.round(prodQuantity[1])
                     , Math.round(prodQual[1] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[1] * 0.32 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(1).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(1).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[1] / prodQual[1])
             ));
             //Дизельное топливо - 23%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(2).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(2).productID()
                     , Math.round(prodQuantity[2])
                     , Math.round(prodQual[2] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[2] * 0.23 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(2).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(2).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[2] / prodQual[2])
             ));
             //Мазут             - 10%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(3).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(3).productID()
                     , Math.round(prodQuantity[3])
                     , Math.round(prodQual[3] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[3] * 0.10 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(3).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(3).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[3] / prodQual[3])
             ));
-        } else if (productRecipe.getResultProducts().size() == 5) {
+        } else if (productRecipe.resultProducts().size() == 5) {
             //Каталитический крекинг нефти
             //Бензин Нормаль-80 - 7%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(0).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(0).productID()
                     , Math.round(prodQuantity[0])
                     , Math.round(prodQual[0] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[0] * 0.07 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(0).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(0).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[0] / prodQual[0])
             ));
             //Бензин Премиум-95 - 35%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(1).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(1).productID()
                     , Math.round(prodQuantity[1])
                     , Math.round(prodQual[1] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[1] * 0.35 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(1).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(1).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[1] / prodQual[1])
             ));
             //Бензин Регуляр-92 - 51%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(2).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(2).productID()
                     , Math.round(prodQuantity[2])
                     , Math.round(prodQual[2] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[2] * 0.51 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(2).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(2).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[2] / prodQual[2])
             ));
             //Дизельное топливо - 6%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(3).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(3).productID()
                     , Math.round(prodQuantity[3])
                     , Math.round(prodQual[3] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[3] * 0.06 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(3).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(3).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[3] / prodQual[3])
             ));
             //Мазут             - 1%
             result.add(new ProductionAboveAverage(
-                    productRecipe.getManufactureID()
-                    , productRecipe.getSpecialization()
-                    , productRecipe.getResultProducts().get(4).getProductID()
+                    productRecipe.manufactureID()
+                    , productRecipe.specialization()
+                    , productRecipe.resultProducts().get(4).productID()
                     , Math.round(prodQuantity[4])
                     , Math.round(prodQual[4] * 100.0) / 100.0
                     , Math.round(exps / prodQuantity[4] * 0.01 * 100.0) / 100.0
                     , materials
                     , techLvl
                     , maxWorkplacesCount
-                    , productRemains.getOrDefault(productRecipe.getResultProducts().get(4).getProductID(), new ArrayList<>())
+                    , productRemains.getOrDefault(productRecipe.resultProducts().get(4).productID(), new ArrayList<>())
                     .stream()
                     .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[4] / prodQual[4])
             ));
         } else {
-            for (int i = 1; i < productRecipe.getResultProducts().size(); ++i) {
+            for (int i = 1; i < productRecipe.resultProducts().size(); ++i) {
                 final int tmpIdx = i;
                 result.add(new ProductionAboveAverage(
-                        productRecipe.getManufactureID()
-                        , productRecipe.getSpecialization()
-                        , productRecipe.getResultProducts().get(i).getProductID()
+                        productRecipe.manufactureID()
+                        , productRecipe.specialization()
+                        , productRecipe.resultProducts().get(i).productID()
                         , Math.round(prodQuantity[i])
                         , Math.round(prodQual[i] * 100.0) / 100.0
                         , Math.round(exps / prodQuantity[i] * 100.0) / 100.0
                         , materials
                         , techLvl
                         , maxWorkplacesCount
-                        , productRemains.getOrDefault(productRecipe.getResultProducts().get(tmpIdx).getProductID(), new ArrayList<>())
+                        , productRemains.getOrDefault(productRecipe.resultProducts().get(tmpIdx).productID(), new ArrayList<>())
                         .stream()
                         .noneMatch(r -> r.getRemain() >= 0 && r.getPrice() / r.getQuality() <= exps / prodQuantity[tmpIdx] / prodQual[tmpIdx])
                 ));

@@ -27,7 +27,7 @@ public final class ProductInitParser {
 
     public static List<Product> getTradingProducts(final String host, final String realm, final ProductCategory productCategory) throws IOException {
         return getTradingProducts(host, realm).stream()
-                .filter(p -> p.getProductCategoryID().equals(productCategory.getId()))
+                .filter(p -> p.productCategoryID().equals(productCategory.id()))
                 .collect(Collectors.toList());
     }
 
@@ -55,26 +55,32 @@ public final class ProductInitParser {
                 final String caption = region.get("name").toString();
                 final String symbol = region.get("symbol").toString();
 
-                list.add(new Product(productCategory, id, caption, productCategoryID, symbol));
+                list.add(new Product(
+                        productCategory,
+                        productCategoryID,
+                        "/img/products/" + symbol + ".svg",
+                        id,
+                        caption,
+                        symbol));
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;
     }
 
     public static Product getTradingProduct(final String host, final String realm, final String id) throws IOException {
-        final Optional<Product> productOpt = getTradingProducts(host, realm).stream().filter(product -> product.getId().equals(id)).findFirst();
-        if (!productOpt.isPresent()) {
+        final Optional<Product> productOpt = getTradingProducts(host, realm).stream().filter(product -> product.id().equals(id)).findFirst();
+        if (productOpt.isEmpty()) {
             throw new IllegalArgumentException("Не найден розничный продукт с id '" + id + "'");
         }
         return productOpt.get();
     }
 
     public static Product getManufactureProduct(final String host, final String realm, final String id) throws IOException {
-        final Optional<Product> productOpt = getManufactureProducts(host, realm).stream().filter(product -> product.getId().equals(id)).findFirst();
-        if (!productOpt.isPresent()) {
+        final Optional<Product> productOpt = getManufactureProducts(host, realm).stream().filter(product -> product.id().equals(id)).findFirst();
+        if (productOpt.isEmpty()) {
             throw new IllegalArgumentException("Не найден продукт с id '" + id + "'");
         }
         return productOpt.get();
@@ -83,7 +89,7 @@ public final class ProductInitParser {
     public static List<ProductCategory> getTradeProductCategories(final String host, final String realm) throws IOException {
         return getTradingProducts(host, realm)
                 .stream()
-                .map(p -> new ProductCategory(p.getProductCategoryID(), p.getProductCategory()))
+                .map(p -> new ProductCategory(p.productCategoryID(), p.productCategory()))
                 .distinct()
                 .collect(Collectors.toList());
     }
@@ -91,21 +97,21 @@ public final class ProductInitParser {
     public static List<ProductCategory> getManufactureProductCategories(final String host, final String realm) throws IOException {
         return getManufactureProducts(host, realm)
                 .stream()
-                .map(p -> new ProductCategory(p.getProductCategoryID(), p.getProductCategory()))
+                .map(p -> new ProductCategory(p.productCategoryID(), p.productCategory()))
                 .distinct()
                 .collect(Collectors.toList());
     }
 
     public static List<Product> getServiceProducts(final String host, final String realm, final UnitType serviceType) throws IOException {
-        final Set<String> set = serviceType.getSpecializations().stream()
-                .map(UnitTypeSpec::getRawMaterials)
+        final Set<String> set = serviceType.specializations().stream()
+                .map(UnitTypeSpec::rawMaterials)
                 .filter(Objects::nonNull)
                 .flatMap(Collection::stream)
-                .map(RawMaterial::getId)
+                .map(RawMaterial::id)
                 .collect(Collectors.toSet());
 
         return getManufactureProducts(host, realm).stream()
-                .filter(p -> set.contains(p.getId()))
+                .filter(p -> set.contains(p.id()))
                 .collect(Collectors.toList());
     }
 }

@@ -53,16 +53,16 @@ final public class ProductionForRetail {
             final ProductionAboveAverage paa,
             final City productionCity
     ) throws Exception {
-        this.manufactureID = paa.getManufactureID();
-        this.specialization = paa.getSpecialization();
-        this.productID = paa.getProductID();
+        this.manufactureID = paa.manufactureID();
+        this.specialization = paa.specialization();
+        this.productID = paa.productID();
         this.volume = Math.round(stat.getVolume() * Math.min(stat.getLocalPercent(), 10));
-        this.quality = paa.getQuality();
-        this.cost = paa.getCost();
-        this.techLvl = paa.getTechLvl();
-        this.ingredientsRemain = paa.getIngredientsRemain();
+        this.quality = paa.quality();
+        this.cost = paa.cost();
+        this.techLvl = paa.techLvl();
+        this.ingredientsRemain = paa.ingredientsRemain();
 //        this.ingredientsUsed = paa.getIngredientsUsed();
-        this.cheaperThenMarket = paa.isCheaperThenMarket();
+        this.cheaperThenMarket = paa.cheaperThenMarket();
 
         this.countryId = stat.getCountryId();
         this.regionId = stat.getRegionId();
@@ -77,13 +77,13 @@ final public class ProductionForRetail {
         } else {
             sellPrice = stat.getLocalPrice();
         }
-        final double priceWithDuty = CountryDutyListParser.addDuty(host, realm, productionCity.getCountryId(), stat.getCountryId(), paa.getProductID(), (sellPrice + cost) / 2.0);
-        final double transportCost = Utils.repeatOnErr(() -> CountryDutyListParser.getTransportCost(host, realm, productionCity.getId(), stat.getTownId(), paa.getProductID()));
+        final double priceWithDuty = CountryDutyListParser.addDuty(host, realm, productionCity.countryId(), stat.getCountryId(), paa.productID(), (sellPrice + cost) / 2.0);
+        final double transportCost = Utils.repeatOnErr(() -> CountryDutyListParser.getTransportCost(host, realm, productionCity.id(), stat.getTownId(), paa.productID()));
         buyPrice = priceWithDuty + transportCost;
 
         if (sellPrice > buyPrice) {
             final Region region = CityInitParser.getRegion(host, realm, stat.getRegionId());
-            incomeAfterTax = Utils.round2(volume * (sellPrice - buyPrice) * (1.0 - region.getIncomeTaxRate() / 100.0));
+            incomeAfterTax = Utils.round2(volume * (sellPrice - buyPrice) * (1.0 - region.incomeTaxRate() / 100.0));
         } else {
             incomeAfterTax = Utils.round2(volume * (sellPrice - buyPrice));
         }

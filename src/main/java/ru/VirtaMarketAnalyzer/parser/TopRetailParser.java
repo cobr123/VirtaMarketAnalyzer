@@ -29,9 +29,9 @@ public final class TopRetailParser {
                         }
                 )
                 .filter(Objects::nonNull)
-                .filter(s -> s.getShopProducts().size() > 0)
-                .filter(s -> !"Не известен".equals(s.getTownDistrict()))
-                .filter(s -> !"Не известен".equals(s.getServiceLevel()))
+                .filter(s -> !s.shopProducts().isEmpty())
+                .filter(s -> !"Не известен".equals(s.townDistrict()))
+                .filter(s -> !"Не известен".equals(s.serviceLevel()))
                 .collect(Collectors.toList());
     }
 

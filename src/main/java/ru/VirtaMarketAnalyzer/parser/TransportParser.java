@@ -34,25 +34,25 @@ public final class TransportParser {
         logger.info("materials.size = {}", materials.size());
         logger.info("парсим транспортные расходы, {}", materials.size() * cities.size());
 
-        TransportParser.setRowsOnPage(host, realm, Math.max(400, cities.size()), cities.get(0), materials.get(0));
-        final List<Transport> list = TransportParser.parseTransport(host, realm, cities, cities.get(0), materials.get(0));
+        TransportParser.setRowsOnPage(host, realm, Math.max(400, cities.size()), cities.getFirst(), materials.getFirst());
+        final List<Transport> list = TransportParser.parseTransport(host, realm, cities, cities.getFirst(), materials.getFirst());
         logger.info(Utils.getPrettyGson(list));
         logger.info("list.size = {}", list.size());
     }
 
     public static void setRowsOnPage(final String host, final String realm, final int cnt, final City cityFrom, final Product material) throws IOException {
-        final String ref = host + realm + "/main/geo/transport/" + cityFrom.getId()
-                + "/" + material.getId() + "/" + cityFrom.getCountryId() + "/" + cityFrom.getRegionId()
-                + "/" + cityFrom.getId();
+        final String ref = host + realm + "/main/geo/transport/" + cityFrom.id()
+                + "/" + material.id() + "/" + cityFrom.countryId() + "/" + cityFrom.regionId()
+                + "/" + cityFrom.id();
         Downloader.getDoc(host + realm + "/main/common/util/setpaging/dbproduct/transportReport/" + cnt, ref);
     }
 
     public static List<Transport> parseTransport(final String host, final String realm, final List<City> cities, final City cityFrom, final Product material) throws IOException {
         final List<Transport> list = new ArrayList<>();
 
-        final String baseUrl = host + realm + "/main/geo/transport/" + cityFrom.getId()
-                + "/" + material.getId() + "/" + cityFrom.getCountryId() + "/" + cityFrom.getRegionId()
-                + "/" + cityFrom.getId();
+        final String baseUrl = host + realm + "/main/geo/transport/" + cityFrom.id()
+                + "/" + material.id() + "/" + cityFrom.countryId() + "/" + cityFrom.regionId()
+                + "/" + cityFrom.id();
         String nextPageUrl = baseUrl;
         String ref = "";
         for (; ; ) {
@@ -63,7 +63,7 @@ public final class TransportParser {
                 if (row.select("> td").size() == 8) {
                     final String cityCaption = row.select("> td:nth-child(1)").text().trim();
 
-                    final String cityToId = cities.stream().filter(c -> c.getCaption().equalsIgnoreCase(cityCaption)).findAny().get().getId();
+                    final String cityToId = cities.stream().filter(c -> c.caption().equalsIgnoreCase(cityCaption)).findAny().get().id();
                     final int distance = Utils.toInt(row.select("> td:nth-child(2)").text());
                     final double deliverOne = Utils.toDouble(row.select("> td:nth-child(3)").text());
                     final double minCostExport = Utils.toDouble(row.select("> td:nth-child(4)").text());
@@ -71,7 +71,7 @@ public final class TransportParser {
                     final double minCostImport = Utils.toDouble(row.select("> td:nth-child(6)").text());
                     final double totalCostImport = Utils.toDouble(row.select("> td:nth-child(7)").text());
                     final String imgSrc = row.select("> td:nth-child(8) > img").attr("src");
-                    list.add(new Transport(cityToId, material.getId()
+                    list.add(new Transport(cityToId, material.id()
                             , distance, deliverOne
                             , minCostExport, totalCostExport
                             , minCostImport, totalCostImport

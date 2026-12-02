@@ -24,8 +24,8 @@ import ru.VirtaMarketAnalyzer.main.Utils;
 import ru.VirtaMarketAnalyzer.main.Wizard;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -89,7 +89,7 @@ final public class GitHubPublisher {
                             if (file.endsWith(".zip")) {
                                 return new FileVersion(rev.getAuthorIdent().getWhen(), Utils.readFromZip(new File(file).getName().replace(".zip", ""), os));
                             } else {
-                                return new FileVersion(rev.getAuthorIdent().getWhen(), os.toString("UTF-8"));
+                                return new FileVersion(rev.getAuthorIdent().getWhen(), os.toString(StandardCharsets.UTF_8));
                             }
                         }
                     } catch (final Exception e) {
@@ -106,7 +106,7 @@ final public class GitHubPublisher {
         treeWalk.setRecursive(true);
         treeWalk.setFilter(PathFilter.create(file));
         if (!treeWalk.next()) {
-            logger.trace("Did not find expected file '" + file + "'");
+            logger.trace("Did not find expected file '{}'", file);
             return false;
         }
 
@@ -214,7 +214,7 @@ final public class GitHubPublisher {
     }
 
     public static void testCommit() throws IOException, GitAPIException {
-        logger.info("localPath: " + localPath);
+        logger.info("localPath: {}", localPath);
         final Git git = getRepo();
         logger.info("git commit");
         git.commit().setMessage("test").call();
@@ -225,7 +225,7 @@ final public class GitHubPublisher {
     }
 
     public static void testPull() throws IOException, GitAPIException {
-        logger.info("localPath: " + localPath);
+        logger.info("localPath: {}", localPath);
         final Git git = getRepo();
     }
 
@@ -237,8 +237,8 @@ final public class GitHubPublisher {
 
         list.forEach(fileVersion -> {
             try {
-                logger.info(fileVersion.getContent());
-                final RetailAnalytics[] arr = new GsonBuilder().create().fromJson(fileVersion.getContent(), RetailAnalytics[].class);
+                logger.info(fileVersion.content());
+                final RetailAnalytics[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), RetailAnalytics[].class);
                 logger.info("RetailAnalytics[].length = {}", arr.length);
                 Collections.addAll(set, arr);
             } catch (final Exception e) {

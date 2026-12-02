@@ -107,14 +107,12 @@ public final class Wizard {
 
     public static void saveProductImg(final List<Product> products) {
         products.parallelStream()
-                .forEach(product -> {
-                    saveImg(product.getImgUrl().replace("/img/products/", "/i/app/virtonomica/product/svg/"), product.getImgUrl());
-                });
+                .forEach(product -> saveImg(product.imgUrl().replace("/img/products/", "/i/app/virtonomica/product/svg/"), product.imgUrl()));
     }
 
     public static void saveUnitTypeImg(final List<UnitType> unitTypes) {
         unitTypes.parallelStream()
-                .forEach(unitType -> saveImg(unitType.getImgUrl()));
+                .forEach(unitType -> saveImg(unitType.imgUrl()));
     }
 
     private static boolean todayIs(final int dayOfWeek) {
@@ -211,12 +209,12 @@ public final class Wizard {
             final StopWatch watch = new StopWatch();
             watch.start();
             final Product product = products.get(i);
-            logger.info("{} / {} собираем данные продаж товаров в городах, {}", i + 1, products.size(), product.getCaption());
-            logger.info("{}{}/main/globalreport/marketing?product_id={}#by-trade-at-cities", host, realm, product.getId());
+            logger.info("{} / {} собираем данные продаж товаров в городах, {}", i + 1, products.size(), product.caption());
+            logger.info("{}{}/main/globalreport/marketing?product_id={}#by-trade-at-cities", host, realm, product.id());
             final List<TradeAtCity> stats = CityParser.collectByTradeAtCities(host, realm, cities, product);
-            Utils.writeToGson(baseDir + "tradeAtCity_" + product.getId() + ".json", stats);
+            Utils.writeToGson(baseDir + "tradeAtCity_" + product.id() + ".json", stats);
             watch.stop();
-            logger.info("время выполнения: {}", watch.toString());
+            logger.info("время выполнения: {}", watch);
 //            logger.info("собираем данные из магазинов");
 //            final List<Shop> shops = TopRetailParser.getShopList(host, realm, stats, product);
 //            logger.info("shops.size() = {}", shops.size());
@@ -228,30 +226,30 @@ public final class Wizard {
         logger.info("группируем данные о сервисах по городам");
         for (final UnitType ut : unitTypes) {
             final List<ServiceAtCity> serviceAtCity = ServiceAtCityParser.get(host, realm, cities, ut, regions, rents);
-            Utils.writeToGson(serviceBaseDir + "serviceAtCity_" + ut.getId() + ".json", serviceAtCity);
-            logger.info("{}{}/main/globalreport/marketing?unit_type_id={}#by-service", host, realm, ut.getId());
+            Utils.writeToGson(serviceBaseDir + "serviceAtCity_" + ut.id() + ".json", serviceAtCity);
+            logger.info("{}{}/main/globalreport/marketing?unit_type_id={}#by-service", host, realm, ut.id());
         }
         for (final UnitType ut : unitTypes_en) {
             final List<ServiceAtCity> serviceAtCity_en = ServiceAtCityParser.get(host_en, realm, cities_en, ut, regions_en, rents);
-            Utils.writeToGson(serviceBaseDir + "serviceAtCity_" + ut.getId() + "_en.json", serviceAtCity_en);
-            logger.info("{}{}/main/globalreport/marketing?unit_type_id={}#by-service", host_en, realm, ut.getId());
+            Utils.writeToGson(serviceBaseDir + "serviceAtCity_" + ut.id() + "_en.json", serviceAtCity_en);
+            logger.info("{}{}/main/globalreport/marketing?unit_type_id={}#by-service", host_en, realm, ut.id());
         }
         logger.info("генерируем торговый гид, {}", realm);
         final List<ProductCategory> productCategories = ProductInitParser.getTradeProductCategories(host, realm);
         for (int i = 0; i < productCategories.size(); i++) {
             final ProductCategory productCategory = productCategories.get(i);
-            logger.info("{} / {}, {}", i + 1, productCategories.size(), productCategory.getCaption());
+            logger.info("{} / {}, {}", i + 1, productCategories.size(), productCategory.caption());
             final List<TradeGuide> tradeGuides = TradeGuideParser.genTradeGuide(host, realm, productCategory);
-            Utils.writeToGsonZip(tradeGuideBaseDir + by_product_category_id + File.separator + productCategory.getId() + ".json", tradeGuides);
+            Utils.writeToGsonZip(tradeGuideBaseDir + by_product_category_id + File.separator + productCategory.id() + ".json", tradeGuides);
         }
         final DateFormat df = new SimpleDateFormat("dd.MM.yyyy");
         if (!"fast".equalsIgnoreCase(realm)) {
             logger.info("генерируем гид по сервисам, {}", realm);
             for (int i = 0; i < unitTypes.size(); i++) {
                 final UnitType unitType = unitTypes.get(i);
-                logger.info("{} / {}, {}", i + 1, unitTypes.size(), unitType.getCaption());
+                logger.info("{} / {}, {}", i + 1, unitTypes.size(), unitType.caption());
                 final List<ServiceGuide> serviceGuides = ServiceGuideParser.genServiceGuide(host, realm, unitType);
-                Utils.writeToGsonZip(serviceGuideBaseDir + by_service_id + File.separator + unitType.getId() + ".json", serviceGuides);
+                Utils.writeToGsonZip(serviceGuideBaseDir + by_service_id + File.separator + unitType.id() + ".json", serviceGuides);
             }
             Utils.writeToGson(serviceGuideBaseDir + "updateDate.json", new UpdateDate(df.format(new Date())));
         }

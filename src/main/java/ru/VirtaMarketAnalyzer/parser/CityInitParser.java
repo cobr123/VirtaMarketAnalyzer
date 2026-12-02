@@ -23,8 +23,8 @@ public final class CityInitParser {
     private static final Logger logger = LoggerFactory.getLogger(CityInitParser.class);
 
     public static Region getRegion(final String host, final String realm, final String id) throws IOException {
-        final Optional<Region> regionOpt = getRegions(host, realm).stream().filter(region -> region.getId().equals(id)).findFirst();
-        if (!regionOpt.isPresent()) {
+        final Optional<Region> regionOpt = getRegions(host, realm).stream().filter(region -> region.id().equals(id)).findFirst();
+        if (regionOpt.isEmpty()) {
             throw new IllegalArgumentException("Не найден регион с id '" + id + "'");
         }
         return regionOpt.get();
@@ -54,7 +54,7 @@ public final class CityInitParser {
                 list.add(new Region(country_id, id, caption, incomeTaxRate));
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;
@@ -82,7 +82,7 @@ public final class CityInitParser {
                 list.add(new Country(id, caption));
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;

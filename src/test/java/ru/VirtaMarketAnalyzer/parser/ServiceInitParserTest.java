@@ -18,9 +18,9 @@ class ServiceInitParserTest {
         assertFalse(unitTypesEn.isEmpty());
         assertEquals(unitTypesRu.size(), unitTypesEn.size());
         assertEquals(unitTypesRu.size(), 8);
-        assertFalse(unitTypesRu.get(0).getSpecializations().isEmpty());
-        assertFalse(unitTypesEn.get(0).getSpecializations().isEmpty());
-        assertFalse(unitTypesRu.get(0).getSpecializations().get(0).getRawMaterials().isEmpty());
-        assertFalse(unitTypesEn.get(0).getSpecializations().get(0).getRawMaterials().isEmpty());
+        assertFalse(unitTypesRu.getFirst().specializations().isEmpty());
+        assertFalse(unitTypesEn.getFirst().specializations().isEmpty());
+        assertFalse(unitTypesRu.getFirst().specializations().getFirst().rawMaterials().isEmpty());
+        assertFalse(unitTypesEn.getFirst().specializations().getFirst().rawMaterials().isEmpty());
     }
 }

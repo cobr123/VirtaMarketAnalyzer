@@ -32,7 +32,7 @@ public final class RentAtCityParser {
         return cities.parallelStream()
                 .map(city -> {
                     try {
-                        return getUnitTypeRent(host, realm, city.getId());
+                        return getUnitTypeRent(host, realm, city.id());
                     } catch (final Exception e) {
                         logger.error(e.getLocalizedMessage(), e);
                     }
@@ -63,7 +63,7 @@ public final class RentAtCityParser {
                 list.add(new RentAtCity("/img/unit_types/" + unit_class_kind + ".gif", cityId, areaRent, workplaceRent));
             }
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
         return list;

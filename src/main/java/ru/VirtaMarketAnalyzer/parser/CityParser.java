@@ -69,21 +69,21 @@ public final class CityParser {
     ) throws Exception {
         final TradeAtCityBuilder builder = new TradeAtCityBuilder();
 
-        builder.setProductId(product.getId());
-        builder.setProductCategoryId(product.getProductCategoryID());
-        builder.setCountryId(city.getCountryId());
-        builder.setRegionId(city.getRegionId());
-        builder.setCityId(city.getId());
-        builder.setCityCaption(city.getCaption());
-        builder.setWealthIndex(city.getWealthIndex());
-        builder.setEducationIndex(city.getEducationIndex());
-        builder.setAverageSalary(city.getAverageSalary());
+        builder.setProductId(product.id());
+        builder.setProductCategoryId(product.productCategoryID());
+        builder.setCountryId(city.countryId());
+        builder.setRegionId(city.regionId());
+        builder.setCityId(city.id());
+        builder.setCityCaption(city.caption());
+        builder.setWealthIndex(city.wealthIndex());
+        builder.setEducationIndex(city.educationIndex());
+        builder.setAverageSalary(city.averageSalary());
 
-        final CountryDutyList importTaxPercent = CountryDutyListParser.getCountryDuty(host, realm, city.getCountryId(), product.getId());
+        final CountryDutyList importTaxPercent = CountryDutyListParser.getCountryDuty(host, realm, city.countryId(), product.id());
         builder.setImportTaxPercent(importTaxPercent.getImportTaxPercent());
 
-        final Region region = CityInitParser.getRegion(host, realm, city.getRegionId());
-        final double incomeTaxRate = region.getIncomeTaxRate();
+        final Region region = CityInitParser.getRegion(host, realm, city.regionId());
+        final double incomeTaxRate = region.incomeTaxRate();
         builder.setIncomeTaxRate(incomeTaxRate);
 
         addMetrics(host, realm, city, product, builder);
@@ -99,7 +99,7 @@ public final class CityParser {
                                            final TradeAtCityBuilder builder
     ) throws IOException {
         final String lang = (Wizard.host.equals(host) ? "ru" : "en");
-        final String url = host + "api/" + realm + "/main/marketing/report/retail/units?lang=" + lang + "&product_id=" + product.getId() + "&geo=" + city.getGeo();
+        final String url = host + "api/" + realm + "/main/marketing/report/retail/units?lang=" + lang + "&product_id=" + product.id() + "&geo=" + city.getGeo();
 
         try {
             final String json = Downloader.getJson(url);
@@ -125,10 +125,10 @@ public final class CityParser {
                 final double brand = Double.parseDouble(mapOfMetrics.get("brand").toString());
                 majorSellInCityList.add(
                         new MajorSellInCity(
-                                product.getId(),
-                                city.getCountryId(),
-                                city.getRegionId(),
-                                city.getId(),
+                                product.id(),
+                                city.countryId(),
+                                city.regionId(),
+                                city.id(),
                                 unitId,
                                 shopSize,
                                 cityDistrict,
@@ -141,7 +141,7 @@ public final class CityParser {
             }
             builder.setMajorSellInCityList(majorSellInCityList);
         } catch (final Exception e) {
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
     }
@@ -152,7 +152,7 @@ public final class CityParser {
                                    final Product product,
                                    final TradeAtCityBuilder builder
     ) throws IOException {
-        final String url = host + "api/" + realm + "/main/marketing/report/retail/metrics?shares=1&product_id=" + product.getId() + "&geo=" + city.getGeo();
+        final String url = host + "api/" + realm + "/main/marketing/report/retail/metrics?shares=1&product_id=" + product.id() + "&geo=" + city.getGeo();
 
         try {
             final String json = Downloader.getJson(url);
@@ -174,33 +174,17 @@ public final class CityParser {
             builder.setCompaniesCnt(Long.parseLong(mapOfMetrics.get("company_count").toString()));
 
             final int index_min = Integer.parseInt(mapOfMetrics.get("index_min").toString());
-            String marketIdx = "";
-            switch (index_min) {
-                case -1:
-                    marketIdx = "AAA";
-                    break;
-                case 0:
-                    marketIdx = "AA";
-                    break;
-                case 1:
-                    marketIdx = "A";
-                    break;
-                case 2:
-                    marketIdx = "B";
-                    break;
-                case 3:
-                    marketIdx = "C";
-                    break;
-                case 4:
-                    marketIdx = "D";
-                    break;
-                case 5:
-                    marketIdx = "E";
-                    break;
-                case 6:
-                    marketIdx = "?";
-                    break;
-            }
+            String marketIdx = switch (index_min) {
+                case -1 -> "AAA";
+                case 0 -> "AA";
+                case 1 -> "A";
+                case 2 -> "B";
+                case 3 -> "C";
+                case 4 -> "D";
+                case 5 -> "E";
+                case 6 -> "?";
+                default -> "";
+            };
             builder.setMarketIdx(marketIdx);
 
             final List<Map<String, Object>> listOfMapOfShares = (List<Map<String, Object>>) mapOfMetrics.get("shares");
@@ -214,7 +198,7 @@ public final class CityParser {
             }
         } catch (final Exception e) {
             Downloader.invalidateCache(url);
-            logger.error(url + "&format=debug");
+            logger.error("{}&format=debug", url);
             throw e;
         }
     }
