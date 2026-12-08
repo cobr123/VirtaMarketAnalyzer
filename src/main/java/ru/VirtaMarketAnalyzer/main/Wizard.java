@@ -274,8 +274,12 @@ public final class Wizard {
 //        Utils.writeToGson(retailProductionGuideBaseDir + "updateDate.json", new UpdateDate(df.format(new Date())));
     }
 
+    public static String getIndustryBaseDir(String realm) {
+        return Utils.getDir() + industry + File.separator + realm + File.separator;
+    }
+
     public static void collectToJsonIndustries(final String realm) throws Exception {
-        final String baseDir = Utils.getDir() + industry + File.separator + realm + File.separator;
+        final String baseDir = getIndustryBaseDir(realm);
 
         logger.info("собираем рецепты производства товаров и материалов");
         final List<Manufacture> manufactures = ManufactureListParser.getManufactures(host, realm);

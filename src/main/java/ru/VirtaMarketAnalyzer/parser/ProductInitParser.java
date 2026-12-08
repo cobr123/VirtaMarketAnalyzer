@@ -40,6 +40,14 @@ public final class ProductInitParser {
                 .collect(Collectors.toList());
     }
 
+    public static List<Product> getManufactureProducts(final String baseDir) throws IOException {
+        final String json = Utils.readFile(baseDir + "materials.json");
+        final Gson gson = new Gson();
+        final Type mapType = new TypeToken<List<Product>>() {
+        }.getType();
+        return gson.fromJson(json, mapType);
+    }
+
     public static List<Product> getManufactureProducts(final String host, final String realm) throws IOException {
         final String lang = (Wizard.host.equals(host) ? "ru" : "en");
         final String url = host + "api/" + realm + "/main/product/browse?lang=" + lang;

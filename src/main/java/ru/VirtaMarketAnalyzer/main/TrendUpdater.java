@@ -124,9 +124,9 @@ final public class TrendUpdater {
     }
 
     private static void updateAllProductRemainTrends(final Git git, final String realm) throws IOException {
-        final String baseDir = Utils.getDir() + Wizard.industry + File.separator + realm + File.separator;
+        final String baseDir = Wizard.getIndustryBaseDir(realm);
         logger.info("получаем список всех доступных товаров и материалов");
-        final List<Product> materials = ProductInitParser.getManufactureProducts(Wizard.host, realm);
+        final List<Product> materials = ProductInitParser.getManufactureProducts(baseDir);
         logger.info("materials.size() = {}, realm = {}", materials.size(), realm);
 
         for (int i = 0; i < materials.size(); i++) {
