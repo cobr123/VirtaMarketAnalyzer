@@ -50,9 +50,9 @@ final public class TrendUpdater {
     }
 
     private static void updateAllRetailTrends(final Git git, final String realm) throws IOException {
-        final String baseDir = Utils.getDir() + Wizard.by_trade_at_cities + File.separator + realm + File.separator;
+        final String baseDir = Wizard.getTradeAtCitiesBaseDir(realm);
         logger.info("получаем список доступных розничных товаров");
-        final List<Product> products = ProductInitParser.getTradingProducts(Wizard.host, realm);
+        final List<Product> products = ProductInitParser.getTradingProducts(baseDir);
         logger.info("products.size() = {}, realm = {}", products.size(), realm);
 
         for (int i = 0; i < products.size(); i++) {

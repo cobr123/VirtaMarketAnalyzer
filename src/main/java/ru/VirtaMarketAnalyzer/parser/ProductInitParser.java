@@ -5,6 +5,7 @@ import com.google.gson.reflect.TypeToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.VirtaMarketAnalyzer.data.*;
+import ru.VirtaMarketAnalyzer.main.Utils;
 import ru.VirtaMarketAnalyzer.main.Wizard;
 import ru.VirtaMarketAnalyzer.scrapper.Downloader;
 
@@ -18,6 +19,14 @@ import java.util.stream.Collectors;
  */
 public final class ProductInitParser {
     private static final Logger logger = LoggerFactory.getLogger(ProductInitParser.class);
+
+    public static List<Product> getTradingProducts(final String baseDir) throws IOException {
+        final String json = Utils.readFile(baseDir + "products.json");
+        final Gson gson = new Gson();
+        final Type mapType = new TypeToken<List<Product>>() {
+        }.getType();
+        return gson.fromJson(json, mapType);
+    }
 
     public static List<Product> getTradingProducts(final String host, final String realm) throws IOException {
         final String lang = (Wizard.host.equals(host) ? "ru" : "en");

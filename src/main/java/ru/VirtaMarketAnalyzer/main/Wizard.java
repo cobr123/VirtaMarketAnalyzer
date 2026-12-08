@@ -135,8 +135,12 @@ public final class Wizard {
         return true;
     }
 
+    public static String getTradeAtCitiesBaseDir(String realm) {
+        return Utils.getDir() + by_trade_at_cities + File.separator + realm + File.separator;
+    }
+
     public static void collectToJsonTradeAtCities(final String realm) throws Exception {
-        final String baseDir = Utils.getDir() + by_trade_at_cities + File.separator + realm + File.separator;
+        final String baseDir = getTradeAtCitiesBaseDir(realm);
         final String serviceBaseDir = Utils.getDir() + by_service + File.separator + realm + File.separator;
         final String tradeGuideBaseDir = Utils.getDir() + trade_guide + File.separator + realm + File.separator;
         final String serviceGuideBaseDir = Utils.getDir() + service_guide + File.separator + realm + File.separator;
@@ -269,7 +273,6 @@ public final class Wizard {
         Utils.writeToGson(tradeGuideBaseDir + "updateDate.json", new UpdateDate(df.format(new Date())));
 //        Utils.writeToGson(retailProductionGuideBaseDir + "updateDate.json", new UpdateDate(df.format(new Date())));
     }
-
 
     public static void collectToJsonIndustries(final String realm) throws Exception {
         final String baseDir = Utils.getDir() + industry + File.separator + realm + File.separator;
