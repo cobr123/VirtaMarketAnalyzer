@@ -12,6 +12,8 @@ import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.merge.MergeStrategy;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevTree;
+import org.eclipse.jgit.revwalk.filter.CommitTimeRevFilter;
+import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.TreeWalk;
 import org.eclipse.jgit.treewalk.filter.PathFilter;
 import org.eclipse.jgit.transport.CredentialsProvider;
@@ -25,6 +27,7 @@ import ru.VirtaMarketAnalyzer.main.Wizard;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -75,8 +78,10 @@ final public class GitHubPublisher {
     }
 
     public static Stream<FileVersion> getAllVersions(final Git git, final String file) throws IOException, GitAPIException {
+        final RevFilter revFilter = CommitTimeRevFilter.after(ZonedDateTime.now().minusYears(Integer.parseInt(System.getenv().getOrDefault("vma_n_years_for_trends", "7"))).toInstant());
         final Iterable<RevCommit> logs = git.log()
                 .add(git.getRepository().resolve(Constants.HEAD))
+                .setRevFilter(revFilter)
                 .addPath(file)
                 .call();
         logger.trace("file = {}", file);
