@@ -74,10 +74,10 @@ final public class TrendUpdater {
 
     private static List<RetailTrend> getRetailTrends(final Stream<TradeAtCity> stream) {
         return stream
-                .collect(Collectors.groupingBy((tac) -> RetailTrend.dateFormat.format(tac.getDate())))
+                .collect(Collectors.groupingBy((tac) -> dateFormat.format(tac.getDate())))
                 .values().stream()
                 .map(e -> getWeighedRetailTrend(groupByTown(e)))
-                .sorted(Comparator.comparing(RetailTrend::getDate))
+                .sorted(Comparator.comparing(RetailTrend::dateStr))
                 .collect(Collectors.toList());
     }
 
@@ -114,14 +114,16 @@ final public class TrendUpdater {
                 .mapToDouble(tac -> tac.getShopQuality() * tac.getVolume() / volume).sum();
 
         return new RetailTrend(
+                dateFormat.format(date),
                 Utils.round2(localPrice),
                 Utils.round2(localQuality),
                 Utils.round2(shopPrice),
                 Utils.round2(shopQuality),
-                date,
                 volume
         );
     }
+
+    private final static DateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
 
     private static void updateAllProductRemainTrends(final Git git, final String realm) throws IOException {
         final String baseDir = Wizard.getIndustryBaseDir(realm);
@@ -148,10 +150,10 @@ final public class TrendUpdater {
 
     private static List<ProductRemainTrend> getProductRemainTrends(final Stream<ProductRemain> stream) {
         return stream
-                .collect(Collectors.groupingBy((pr) -> RetailTrend.dateFormat.format(pr.getDate())))
+                .collect(Collectors.groupingBy((pr) -> dateFormat.format(pr.getDate())))
                 .values().stream()
                 .map(e -> getWeighedProductRemainTrend(groupByUnit(e)))
-                .sorted(Comparator.comparing(ProductRemainTrend::getDate))
+                .sorted(Comparator.comparing(ProductRemainTrend::dateStr))
                 .collect(Collectors.toList());
     }
 
@@ -229,10 +231,10 @@ final public class TrendUpdater {
         sup.add(others);
 
         return new ProductRemainTrend(
+                dateFormat.format(date),
                 remain,
                 Utils.round2(quality),
                 Utils.round2(price),
-                date,
                 sup
         );
     }
