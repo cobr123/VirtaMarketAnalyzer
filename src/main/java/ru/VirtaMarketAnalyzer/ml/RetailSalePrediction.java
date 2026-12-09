@@ -127,6 +127,7 @@ public final class RetailSalePrediction {
                         return Stream.of(arr)
                                 .peek(ra -> ra.setDate(fileVersion.date()));
                     } catch (final Exception e) {
+                        logger.error("fileNameStartWith = {}", fileNameStartWith);
                         logger.error(e.getLocalizedMessage(), e);
                         return Stream.empty();
                     }
@@ -238,6 +239,7 @@ public final class RetailSalePrediction {
                     try {
                         return GitHubPublisher.getAllVersions(git, dirName + "/" + realm.orElse(new File(file.getParent()).getName()) + "/" + file.getName());
                     } catch (final Exception e) {
+                        logger.error("fileNameStartWith = {}", fileNameStartWith);
                         logger.error(e.getLocalizedMessage(), e);
                         return Stream.empty();
                     }

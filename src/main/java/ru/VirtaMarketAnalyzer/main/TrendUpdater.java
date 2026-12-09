@@ -74,47 +74,30 @@ final public class TrendUpdater {
 
     private static List<RetailTrend> getRetailTrends(final Stream<TradeAtCity> stream) {
         return stream
-                .collect(Collectors.groupingBy((tac) -> dateFormat.format(tac.getDate())))
+                .map(RetailTrend::fromTradeAtCity)
+                .collect(Collectors.groupingBy(RetailTrend::dateStr))
                 .values().stream()
-                .map(e -> getWeighedRetailTrend(groupByTown(e)))
+                .map(TrendUpdater::getWeighedRetailTrend)
                 .sorted(Comparator.comparing(RetailTrend::dateStr))
                 .collect(Collectors.toList());
     }
 
-    private static List<TradeAtCity> groupByTown(final List<TradeAtCity> list) {
-        //проверяем что для одного продукта в одном городе только одна запись на дату
-        return list.stream()
-                .collect(Collectors.groupingBy(TradeAtCity::getTownId))
-                .values().stream()
-                .map(e -> e.stream()
-                        .reduce((f1, f2) -> {
-                            //logger.info("reduce, productID = {}, town = {}, date = {}", f1.getProductId(), f1.getTownCaption(), f1.getDate());
-                            if (f1.getVolume() > f2.getVolume()) {
-                                return f1;
-                            } else {
-                                return f2;
-                            }
-                        }))
-                .map(Optional::get)
-                .collect(Collectors.toList());
-    }
-
-    private static RetailTrend getWeighedRetailTrend(final List<TradeAtCity> tradeAtCityList) {
+    private static RetailTrend getWeighedRetailTrend(final List<RetailTrend> retailTrends) {
         //данные по одному продукту на одну дату
-        final Date date = tradeAtCityList.getFirst().getDate();
-        final double volume = tradeAtCityList.stream().mapToDouble(TradeAtCity::getVolume).sum();
+        final String dateStr = retailTrends.getFirst().dateStr();
+        final double volume = retailTrends.stream().mapToDouble(RetailTrend::volume).sum();
         //=SUMPRODUCT(A2:A3,B2:B3)/SUM(B2:B3)
-        final double localPrice = tradeAtCityList.stream()
-                .mapToDouble(tac -> tac.getLocalPrice() * tac.getVolume() / volume).sum();
-        final double localQuality = tradeAtCityList.stream()
-                .mapToDouble(tac -> tac.getLocalQuality() * tac.getVolume() / volume).sum();
-        final double shopPrice = tradeAtCityList.stream()
-                .mapToDouble(tac -> tac.getShopPrice() * tac.getVolume() / volume).sum();
-        final double shopQuality = tradeAtCityList.stream()
-                .mapToDouble(tac -> tac.getShopQuality() * tac.getVolume() / volume).sum();
+        final double localPrice = retailTrends.stream()
+                .mapToDouble(tac -> tac.localPrice() * tac.volume() / volume).sum();
+        final double localQuality = retailTrends.stream()
+                .mapToDouble(tac -> tac.localQuality() * tac.volume() / volume).sum();
+        final double shopPrice = retailTrends.stream()
+                .mapToDouble(tac -> tac.shopPrice() * tac.volume() / volume).sum();
+        final double shopQuality = retailTrends.stream()
+                .mapToDouble(tac -> tac.shopQuality() * tac.volume() / volume).sum();
 
         return new RetailTrend(
-                dateFormat.format(date),
+                dateStr,
                 Utils.round2(localPrice),
                 Utils.round2(localQuality),
                 Utils.round2(shopPrice),
@@ -123,7 +106,7 @@ final public class TrendUpdater {
         );
     }
 
-    private final static DateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
+    public final static DateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
 
     private static void updateAllProductRemainTrends(final Git git, final String realm) throws IOException {
         final String baseDir = Wizard.getIndustryBaseDir(realm);
@@ -152,25 +135,8 @@ final public class TrendUpdater {
         return stream
                 .collect(Collectors.groupingBy((pr) -> dateFormat.format(pr.getDate())))
                 .values().stream()
-                .map(e -> getWeighedProductRemainTrend(groupByUnit(e)))
+                .map(TrendUpdater::getWeighedProductRemainTrend)
                 .sorted(Comparator.comparing(ProductRemainTrend::dateStr))
-                .collect(Collectors.toList());
-    }
-
-    private static List<ProductRemain> groupByUnit(final List<ProductRemain> list) {
-        //проверяем что для одного продукта в одном подразделении только одна запись на дату
-        return list.stream()
-                .collect(Collectors.groupingBy(ProductRemain::getUnitID))
-                .values().stream()
-                .map(e -> e.stream()
-                        .reduce((f1, f2) -> {
-                            if (f1.getRemain() > f2.getRemain()) {
-                                return f1;
-                            } else {
-                                return f2;
-                            }
-                        }))
-                .map(Optional::get)
                 .collect(Collectors.toList());
     }
 
