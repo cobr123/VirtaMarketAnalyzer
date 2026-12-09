@@ -98,6 +98,7 @@ final public class GitHubPublisher {
                             }
                         }
                     } catch (final Exception e) {
+                        logger.error("file = {}", file);
                         logger.error(e.getLocalizedMessage(), e);
                     }
                     return null;
