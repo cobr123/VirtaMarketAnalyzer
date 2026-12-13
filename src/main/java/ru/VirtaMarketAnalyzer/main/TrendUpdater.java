@@ -1,6 +1,7 @@
 package ru.VirtaMarketAnalyzer.main;
 
 import org.apache.commons.lang3.time.StopWatch;
+import org.apache.commons.lang3.tuple.Pair;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.slf4j.Logger;
@@ -15,8 +16,8 @@ import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static ru.VirtaMarketAnalyzer.ml.RetailSalePrediction.*;
 
@@ -60,9 +61,9 @@ final public class TrendUpdater {
             watch.start();
             final Product product = products.get(i);
             logger.info("realm = {}, {} / {} собираем данные продаж товаров в городах, {}", realm, i + 1, products.size(), product.caption());
-            final Stream<TradeAtCity> stream = RetailSalePrediction.getAllTradeAtCity(git, TRADE_AT_CITY_ + product.id(), realm, product.id());
+            final Function<Pair<ArrayList<TradeAtCity>, Date>, RetailTrend> mapper = (Pair<ArrayList<TradeAtCity>, Date> pair) -> getRetailTrends(pair.getLeft(), pair.getRight());
+            final List<RetailTrend> list = RetailSalePrediction.getAllVersionsTradeAtCity(git, TRADE_AT_CITY_ + product.id(), realm, mapper).toList();
             final String fileNamePath = baseDir + Wizard.retail_trends + File.separator + product.id() + ".json";
-            final List<RetailTrend> list = getRetailTrends(stream);
             Utils.writeToGsonZip(fileNamePath, list);
             watch.stop();
             logger.info("время выполнения: {}, записей сохранено: {}", watch, list.size());
@@ -72,14 +73,9 @@ final public class TrendUpdater {
         Utils.writeToGson(baseDir + Wizard.retail_trends + File.separator + "updateDate.json", new UpdateDate(df.format(new Date())));
     }
 
-    private static List<RetailTrend> getRetailTrends(final Stream<TradeAtCity> stream) {
-        return stream
-                .map(RetailTrend::fromTradeAtCity)
-                .collect(Collectors.groupingBy(RetailTrend::dateStr))
-                .values().stream()
-                .map(TrendUpdater::getWeighedRetailTrend)
-                .sorted(Comparator.comparing(RetailTrend::dateStr))
-                .collect(Collectors.toList());
+    private static RetailTrend getRetailTrends(final ArrayList<TradeAtCity> array, final Date date) {
+        final List<RetailTrend> list = array.stream().map(tradeAtCity -> RetailTrend.fromTradeAtCity(tradeAtCity, date)).toList();
+        return getWeighedRetailTrend(list);
     }
 
     private static RetailTrend getWeighedRetailTrend(final List<RetailTrend> retailTrends) {
@@ -119,9 +115,9 @@ final public class TrendUpdater {
             watch.start();
             final Product material = materials.get(i);
             logger.info("realm = {}, {} / {} собираем данные о доступных товарах на оптовом рынке, {}", realm, i + 1, materials.size(), material.caption());
-            final Stream<ProductRemain> stream = RetailSalePrediction.getAllProductRemains(git, PRODUCT_REMAINS_ + material.id(), realm, material.id());
+            final Function<Pair<ArrayList<ProductRemain>, Date>, ProductRemainTrend> mapper = (Pair<ArrayList<ProductRemain>, Date> pair) -> getWeighedProductRemainTrend(pair.getLeft(), pair.getRight());
+            final List<ProductRemainTrend> list = RetailSalePrediction.getAllVersionsProductRemain(git, PRODUCT_REMAINS_ + material.id(), realm, mapper).toList();
             final String fileNamePath = baseDir + Wizard.product_remains_trends + File.separator + material.id() + ".json";
-            final List<ProductRemainTrend> list = getProductRemainTrends(stream);
             Utils.writeToGsonZip(fileNamePath, list);
             watch.stop();
             logger.info("время выполнения: {}, записей сохранено: {}", watch, list.size());
@@ -131,18 +127,8 @@ final public class TrendUpdater {
         Utils.writeToGson(baseDir + Wizard.product_remains_trends + File.separator + "updateDate.json", new UpdateDate(df.format(new Date())));
     }
 
-    private static List<ProductRemainTrend> getProductRemainTrends(final Stream<ProductRemain> stream) {
-        return stream
-                .collect(Collectors.groupingBy((pr) -> dateFormat.format(pr.getDate())))
-                .values().stream()
-                .map(TrendUpdater::getWeighedProductRemainTrend)
-                .sorted(Comparator.comparing(ProductRemainTrend::dateStr))
-                .collect(Collectors.toList());
-    }
-
-    private static ProductRemainTrend getWeighedProductRemainTrend(final List<ProductRemain> productRemain) {
+    private static ProductRemainTrend getWeighedProductRemainTrend(final List<ProductRemain> productRemain, final Date date) {
         //данные по одному продукту на одну дату
-        final Date date = productRemain.getFirst().getDate();
         final List<ProductRemain> productRemainFiltered = productRemain.stream()
                 .filter(pr -> pr.getRemain() > 0)
                 .filter(pr -> pr.getRemain() != Long.MAX_VALUE)

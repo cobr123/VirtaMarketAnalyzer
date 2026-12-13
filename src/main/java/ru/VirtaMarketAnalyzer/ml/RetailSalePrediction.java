@@ -1,7 +1,9 @@
 package ru.VirtaMarketAnalyzer.ml;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.ResetCommand;
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -12,12 +14,11 @@ import ru.VirtaMarketAnalyzer.main.Wizard;
 import ru.VirtaMarketAnalyzer.publish.GitHubPublisher;
 
 import java.io.*;
+import java.lang.reflect.Type;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static java.util.stream.Collectors.toList;
-import static java.util.stream.Collectors.toSet;
 
 /**
  * Created by cobr123 on 15.01.2016.
@@ -115,89 +116,34 @@ public final class RetailSalePrediction {
         return new ArrayList<>(set);
     }
 
-    public static Stream<TradeAtCity> getAllVersionsTradeAtCity(
+    public static <T> Stream<T> getAllVersionsTradeAtCity(
             final Git git,
             final String fileNameStartWith,
-            final String realm
+            final String realm,
+            Function<Pair<ArrayList<TradeAtCity>, Date>, T> listMapper
     ) {
-        return getAllVersions(git, Wizard.by_trade_at_cities, fileNameStartWith, Optional.of(realm))
-                .flatMap(fileVersion -> {
-                    try {
-                        final TradeAtCity[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), TradeAtCity[].class);
-                        return Stream.of(arr)
-                                .peek(ra -> ra.setDate(fileVersion.date()));
-                    } catch (final Exception e) {
-                        logger.error("fileNameStartWith = {}", fileNameStartWith);
-                        logger.error(e.getLocalizedMessage(), e);
-                        return Stream.empty();
-                    }
-                });
+        final Function<FileVersion, T> fileVersionMapper = fileVersion -> {
+            final Type listType = new TypeToken<ArrayList<TradeAtCity>>() {
+            }.getType();
+            final ArrayList<TradeAtCity> arr = new GsonBuilder().create().fromJson(fileVersion.content(), listType);
+            return listMapper.apply(Pair.of(arr, fileVersion.date()));
+        };
+        return getAllVersions(git, Wizard.by_trade_at_cities, fileNameStartWith, Optional.of(realm), fileVersionMapper);
     }
 
-    public static Stream<TradeAtCity> getAllTradeAtCity(final Git git, final String fileNameStartWith, final String realm, final String productID) {
-        return getAllVersionsTradeAtCity(git, fileNameStartWith, realm)
-                .filter(ra -> productID.equals(ra.getProductId()));
-    }
-
-    public static Set<TradeAtCity> getAllTradeAtCity(final String fileNameStartWith, final String realm) throws IOException, GitAPIException {
-        return getAllVersions(Wizard.by_trade_at_cities, fileNameStartWith, Optional.of(realm))
-                .map(fileVersion -> {
-                    try {
-                        final TradeAtCity[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), TradeAtCity[].class);
-                        return Stream.of(arr)
-                                .filter(ra -> ra.getProductId() != null)
-                                .peek(ra -> ra.setDate(fileVersion.date()))
-                                .collect(toList());
-                    } catch (final Exception e) {
-                        logger.error(e.getLocalizedMessage(), e);
-                        return null;
-                    }
-                })
-                .filter(Objects::nonNull)
-                .flatMap(Collection::stream)
-                .collect(toSet());
-    }
-
-    public static Stream<ProductRemain> getAllVersionsProductRemain(
+    public static <T> Stream<T> getAllVersionsProductRemain(
             final Git git,
             final String fileNameStartWith,
-            final String realm
+            final String realm,
+            Function<Pair<ArrayList<ProductRemain>, Date>, T> listMapper
     ) {
-        return getAllVersions(git, Wizard.industry, fileNameStartWith, Optional.of(realm))
-                .flatMap(fileVersion -> {
-                    try {
-                        final ProductRemain[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), ProductRemain[].class);
-                        return Stream.of(arr)
-                                .peek(ra -> ra.setDate(fileVersion.date()));
-                    } catch (final Exception e) {
-                        logger.error(e.getLocalizedMessage(), e);
-                        return Stream.empty();
-                    }
-                });
-    }
-
-    public static Stream<ProductRemain> getAllProductRemains(final Git git, final String fileNameStartWith, final String realm, final String productID) {
-        return getAllVersionsProductRemain(git, fileNameStartWith, realm)
-                .filter(ra -> productID.equals(ra.getProductID()));
-    }
-
-    public static Set<ProductRemain> getAllProductRemains(final String fileNameStartWith, final String realm) throws IOException, GitAPIException {
-        return getAllVersions(Wizard.industry, fileNameStartWith, Optional.of(realm))
-                .map(fileVersion -> {
-                    try {
-                        final ProductRemain[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), ProductRemain[].class);
-                        return Stream.of(arr)
-                                .filter(ra -> ra.getProductID() != null)
-                                .peek(ra -> ra.setDate(fileVersion.date()))
-                                .collect(toList());
-                    } catch (final Exception e) {
-                        logger.error(e.getLocalizedMessage(), e);
-                        return null;
-                    }
-                })
-                .filter(Objects::nonNull)
-                .flatMap(Collection::stream)
-                .collect(toSet());
+        final Function<FileVersion, T> fileVersionMapper = fileVersion -> {
+            final Type listType = new TypeToken<ArrayList<ProductRemain>>() {
+            }.getType();
+            final ArrayList<ProductRemain> arr = new GsonBuilder().create().fromJson(fileVersion.content(), listType);
+            return listMapper.apply(Pair.of(arr, fileVersion.date()));
+        };
+        return getAllVersions(git, Wizard.industry, fileNameStartWith, Optional.of(realm), fileVersionMapper);
     }
 
     public static Git fetchAndHardReset() throws GitAPIException, IOException {
@@ -211,16 +157,17 @@ public final class RetailSalePrediction {
         return git;
     }
 
-    public static Stream<FileVersion> getAllVersions(final String dirName, final String fileNameStartWith, final Optional<String> realm) throws IOException, GitAPIException {
+    public static <T> Stream<T> getAllVersions(final String dirName, final String fileNameStartWith, final Optional<String> realm, Function<FileVersion, T> mapper) throws IOException, GitAPIException {
         final Git git = fetchAndHardReset();
-        return getAllVersions(git, dirName, fileNameStartWith, realm);
+        return getAllVersions(git, dirName, fileNameStartWith, realm, mapper);
     }
 
-    public static Stream<FileVersion> getAllVersions(
+    public static <T> Stream<T> getAllVersions(
             final Git git,
             final String dirName,
             final String fileNameStartWith,
-            final Optional<String> realm
+            final Optional<String> realm,
+            Function<FileVersion, T> mapper
     ) {
         final File dir = new File(GitHubPublisher.localPath + dirName + File.separator);
         logger.trace("dir = {}", dir.getAbsoluteFile());
@@ -237,34 +184,13 @@ public final class RetailSalePrediction {
                 .filter(f -> f.getName().startsWith(fileNameStartWith))
                 .flatMap(file -> {
                     try {
-                        return GitHubPublisher.getAllVersions(git, dirName + "/" + realm.orElse(new File(file.getParent()).getName()) + "/" + file.getName());
+                        return GitHubPublisher.getAllVersions(git, dirName + "/" + realm.orElse(new File(file.getParent()).getName()) + "/" + file.getName(), mapper);
                     } catch (final Exception e) {
                         logger.error("fileNameStartWith = {}", fileNameStartWith);
                         logger.error(e.getLocalizedMessage(), e);
                         return Stream.empty();
                     }
                 });
-    }
-
-    public static Stream<RetailAnalytics> getAllRetailAnalytics(final String fileNameStartWith) throws IOException, GitAPIException {
-        final Stream<RetailAnalytics> stream = getAllVersions(Wizard.by_trade_at_cities, fileNameStartWith, Optional.empty())
-                .map(fileVersion -> {
-                    try {
-                        final RetailAnalytics[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), RetailAnalytics[].class);
-                        return Stream.of(arr)
-                                .filter(ra -> ra.getProductId() != null)
-                                .peek(ra -> ra.setDate(fileVersion.date()))
-                                .collect(toList());
-                    } catch (final Exception e) {
-                        logger.error(e.getLocalizedMessage(), e);
-                        return null;
-                    }
-                })
-                .filter(Objects::nonNull)
-                .flatMap(Collection::stream)
-                .parallel();
-        logger.info("getAllRetailAnalytics done");
-        return stream;
     }
 
     /**

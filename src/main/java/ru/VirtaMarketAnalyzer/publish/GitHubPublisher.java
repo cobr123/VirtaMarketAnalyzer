@@ -1,6 +1,5 @@
 package ru.VirtaMarketAnalyzer.publish;
 
-import com.google.gson.GsonBuilder;
 import org.apache.commons.io.FileUtils;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
@@ -21,7 +20,6 @@ import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.VirtaMarketAnalyzer.data.FileVersion;
-import ru.VirtaMarketAnalyzer.data.RetailAnalytics;
 import ru.VirtaMarketAnalyzer.main.Utils;
 import ru.VirtaMarketAnalyzer.main.Wizard;
 
@@ -30,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -78,7 +77,7 @@ final public class GitHubPublisher {
         git.close();
     }
 
-    public static Stream<FileVersion> getAllVersions(final Git git, final String file) throws IOException, GitAPIException {
+    public static <T> Stream<T> getAllVersions(final Git git, final String file, Function<FileVersion, T> mapper) throws IOException, GitAPIException {
         final RevFilter revFilter = CommitTimeRevFilter.after(ZonedDateTime.now().minusYears(Integer.parseInt(System.getenv().getOrDefault("vma_n_years_for_trends", "7"))).toInstant());
         final Iterable<RevCommit> logs = git.log()
                 .add(git.getRepository().resolve(Constants.HEAD))
@@ -90,7 +89,7 @@ final public class GitHubPublisher {
 
         return StreamSupport.stream(logs.spliterator(), false)
                 .map(rev -> {
-                    FileVersion result = null;
+                    T result = null;
                     try (final ByteArrayOutputStream os = new ByteArrayOutputStream()) {
                         logger.trace("Commit: {}, name: {}, id: {}", rev, rev.getName(), rev.getId().getName());
                         final boolean sameDate = prevDateRef.get() == rev.getAuthorIdent().getWhen();
@@ -98,11 +97,13 @@ final public class GitHubPublisher {
                             logger.warn("Found duplicates: date: {}, file: {}", rev.getAuthorIdent().getWhen(), file);
                         }
                         if (!sameDate && getFileFromCommit(os, file, git.getRepository(), rev.getTree())) {
+                            FileVersion fileVersion = null;
                             if (file.endsWith(".zip")) {
-                                result = new FileVersion(rev.getAuthorIdent().getWhen(), Utils.readFromZip(new File(file).getName().replace(".zip", ""), os));
+                                fileVersion = new FileVersion(rev.getAuthorIdent().getWhen(), Utils.readFromZip(new File(file).getName().replace(".zip", ""), os));
                             } else {
-                                result = new FileVersion(rev.getAuthorIdent().getWhen(), os.toString(StandardCharsets.UTF_8));
+                                fileVersion = new FileVersion(rev.getAuthorIdent().getWhen(), os.toString(StandardCharsets.UTF_8));
                             }
+                            result = mapper.apply(fileVersion);
                         }
                     } catch (final Exception e) {
                         logger.error("file = {}", file);
@@ -243,25 +244,6 @@ final public class GitHubPublisher {
         final Git git = getRepo();
     }
 
-    public static void testGetAllVersions() throws IOException, GitAPIException {
-        final Git git = getRepo();
-        final Stream<FileVersion> list = getAllVersions(git, Wizard.by_trade_at_cities + "/" + "olga" + "/" + "retail_analytics_380000.json");
-//        logger.info("getAllVersions.size = {}", list.size());
-        final Set<RetailAnalytics> set = new HashSet<>();
-
-        list.forEach(fileVersion -> {
-            try {
-                logger.info(fileVersion.content());
-                final RetailAnalytics[] arr = new GsonBuilder().create().fromJson(fileVersion.content(), RetailAnalytics[].class);
-                logger.info("RetailAnalytics[].length = {}", arr.length);
-                Collections.addAll(set, arr);
-            } catch (final Exception e) {
-                logger.error(e.getLocalizedMessage(), e);
-            }
-        });
-        logger.info("Set<RetailAnalytics>.size = {}", set.size());
-    }
-
     public static void repackRepository() throws IOException, GitAPIException {
         final Git git = getRepo();
         logger.info("GC");
@@ -269,7 +251,4 @@ final public class GitHubPublisher {
         logger.info("GC done");
     }
 
-    public static void main(String[] args) throws IOException, GitAPIException {
-        testGetAllVersions();
-    }
 }
