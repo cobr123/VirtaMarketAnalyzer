@@ -29,6 +29,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -85,23 +86,30 @@ final public class GitHubPublisher {
                 .addPath(file)
                 .call();
         logger.trace("file = {}", file);
+        final AtomicReference<Date> prevDateRef = new AtomicReference<>();
 
         return StreamSupport.stream(logs.spliterator(), false)
                 .map(rev -> {
+                    FileVersion result = null;
                     try (final ByteArrayOutputStream os = new ByteArrayOutputStream()) {
                         logger.trace("Commit: {}, name: {}, id: {}", rev, rev.getName(), rev.getId().getName());
-                        if (getFileFromCommit(os, file, git.getRepository(), rev.getTree())) {
+                        final boolean sameDate = prevDateRef.get() == rev.getAuthorIdent().getWhen();
+                        if (sameDate) {
+                            logger.warn("Found duplicates: date: {}, file: {}", rev.getAuthorIdent().getWhen(), file);
+                        }
+                        if (!sameDate && getFileFromCommit(os, file, git.getRepository(), rev.getTree())) {
                             if (file.endsWith(".zip")) {
-                                return new FileVersion(rev.getAuthorIdent().getWhen(), Utils.readFromZip(new File(file).getName().replace(".zip", ""), os));
+                                result = new FileVersion(rev.getAuthorIdent().getWhen(), Utils.readFromZip(new File(file).getName().replace(".zip", ""), os));
                             } else {
-                                return new FileVersion(rev.getAuthorIdent().getWhen(), os.toString(StandardCharsets.UTF_8));
+                                result = new FileVersion(rev.getAuthorIdent().getWhen(), os.toString(StandardCharsets.UTF_8));
                             }
                         }
                     } catch (final Exception e) {
                         logger.error("file = {}", file);
                         logger.error(e.getLocalizedMessage(), e);
                     }
-                    return null;
+                    prevDateRef.set(rev.getAuthorIdent().getWhen());
+                    return result;
                 })
                 .filter(Objects::nonNull);
     }
