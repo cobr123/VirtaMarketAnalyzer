@@ -118,6 +118,8 @@ final public class GitHubPublisher {
     }
 
     private static boolean isSameDay(final Date date1, final Date date2) {
+        if (date1 == null) return false;
+        if (date2 == null) return false;
         final ZoneId zoneId = ZoneId.systemDefault();
         final LocalDate localDate1 = date1.toInstant().atZone(zoneId).toLocalDate();
         final LocalDate localDate2 = date2.toInstant().atZone(zoneId).toLocalDate();
