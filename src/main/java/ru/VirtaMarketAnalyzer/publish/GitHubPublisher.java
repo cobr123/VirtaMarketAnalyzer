@@ -25,6 +25,8 @@ import ru.VirtaMarketAnalyzer.main.Wizard;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
@@ -92,7 +94,7 @@ final public class GitHubPublisher {
                     T result = null;
                     try (final ByteArrayOutputStream os = new ByteArrayOutputStream()) {
                         logger.trace("Commit: {}, name: {}, id: {}", rev, rev.getName(), rev.getId().getName());
-                        final boolean sameDate = prevDateRef.get() == rev.getAuthorIdent().getWhen();
+                        final boolean sameDate = isSameDay(prevDateRef.get(), rev.getAuthorIdent().getWhen());
                         if (sameDate) {
                             logger.warn("Found duplicates: date: {}, file: {}", rev.getAuthorIdent().getWhen(), file);
                         }
@@ -113,6 +115,13 @@ final public class GitHubPublisher {
                     return result;
                 })
                 .filter(Objects::nonNull);
+    }
+
+    private static boolean isSameDay(final Date date1, final Date date2) {
+        final ZoneId zoneId = ZoneId.systemDefault();
+        final LocalDate localDate1 = date1.toInstant().atZone(zoneId).toLocalDate();
+        final LocalDate localDate2 = date2.toInstant().atZone(zoneId).toLocalDate();
+        return localDate1.isEqual(localDate2);
     }
 
     public static boolean getFileFromCommit(final OutputStream os, final String file, final Repository repo, final RevTree tree) throws IOException, GitAPIException {
